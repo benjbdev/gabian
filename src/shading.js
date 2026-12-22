@@ -131,19 +131,19 @@ export function makeMaterial({ moving = '', vs, fs, uniforms = {}, defines = {},
   return m;
 }
 
-const SIZE = 2048, BIAS = new THREE.Matrix4();
+const SIZE = 2048, BIAS = new THREE.Matrix4(), PM = new THREE.Matrix4(), FR = new THREE.Frustum(), BOX = new THREE.Scene(); BOX.matrixWorldAutoUpdate = false;
 /** Reach in metres of one copy of an instanced model, Infinity for anything else. */
 function small(m) { const g = m.geometry; if (!g.isInstancedBufferGeometry || m.frustumCulled) return Infinity; let r = g.userData.reach; if (r === undefined) { const p = g.attributes.position; r = Infinity; if (p && p.itemSize === 3 && !g.attributes.aP) { r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); r = r > .01 ? r : Infinity; } g.userData.reach = r; } return r; }
 export class Shadows {
   constructor(renderer) {
-    this.r = renderer; this.rev = renderer.state.buffers.depth.getReversed(); REV = this.rev ? 1 : -1; this.casters = new Set(); this.frame = 0; this.key = [null, null, null];
-    this.c = [0, 1, 2].map(i => {
+    this.r = renderer; this.rev = renderer.state.buffers.depth.getReversed(); REV = this.rev ? 1 : -1; this.casters = new Set(); this.frame = 0; this.key = [null, null, null]; this.job = null;
+    const [c0, c1, c2, back] = [0, 1, 2, 2].map((i, n) => {
       const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, i ? { format: THREE.RedFormat, type: THREE.UnsignedByteType } : { format: THREE.RedFormat, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       const d = rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE, THREE.UnsignedIntType);
       d.compareFunction = this.rev ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
       const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); cam.matrixAutoUpdate = true; cam.layers.set(1);
-      U['uSh' + i].value = d; if (!i) U.uShD.value = rt.texture; return { rt, cam };
-    });
+      if (n < 3) U['uSh' + i].value = d; if (!i) U.uShD.value = rt.texture; return { rt, cam };
+    }); this.c = [c0, c1, c2]; this.back = back;
   }
   add(m) { m.layers.enable(1); this.casters.add(m); }
   remove(m) { this.casters.delete(m); }
@@ -155,28 +155,35 @@ export class Shadows {
     // The near map is drawn every frame close to the ground and less often higher up; the two far ones when the eye or the sun has moved enough, never both in one frame.
     const slow = U.uCheap.value ? 2 : 1, every = [height < 7 ? 1 : height < 22 ? 2 : 3, 5 * slow, 60];
     for (let i = 0; i < 3; i++) {
-      const { cam } = this.c[i], r = Math.pow(2, Math.ceil(Math.log2(R[i]) * 4) / 4), reach = Math.min(height / Math.max(down, .15), r * .8);
+      if (i === 2 && this.job && !sunMoved) continue; let { cam } = this.c[i]; const r = Math.pow(2, Math.ceil(Math.log2(R[i]) * 4) / 4), reach = Math.min(height / Math.max(down, .15), r * .8);
       const p = eye.clone().addScaledVector(f, Math.max(r * .72 * (1 - down), Math.min(reach, r * .5) * down)); p.y = Math.max(0, eye.y - height);
       const k = this.key[i]; if (k && k.r === r) { const go = k.p.distanceTo(p) / r, turn = k.sun.angleTo(sun), age = this.frame - k.at; if (go < [.04, .03 * slow, .07][i] && turn < [.01, .006, .008][i] && age < every[i]) continue; if (i === 2 && todo.includes(1) && go < .12 && turn < .02) continue; }
+      const slowly = i === 2 && k && !sunMoved && k.p.distanceTo(p) < r * .4 && k.sun.angleTo(sun) < .03; if (i === 2) { this.job = null; if (slowly) cam = this.back.cam; }                 // the wide map is drawn on a second sheet, a part a frame, and shown when done
       const deep = Math.max(r * 2, 900); if (!i) U.uShDeep.value = deep * 2; cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.near = 0; cam.far = deep * 2; cam.up.set(0, 1, 0);
       cam.position.copy(p).addScaledVector(sun, deep); cam.lookAt(p); cam.updateMatrixWorld();
       const q = p.clone().applyMatrix4(cam.matrixWorldInverse), t = 2 * r / SIZE, off = new THREE.Vector3(q.x - Math.round(q.x / t) * t, q.y - Math.round(q.y / t) * t, 0);
       // snap to whole texels so edges don't crawl: measure the world origin instead of p
       const w = new THREE.Vector3().applyMatrix4(cam.matrixWorldInverse); off.set(w.x - Math.round(w.x / t) * t, w.y - Math.round(w.y / t) * t, 0).applyQuaternion(cam.quaternion);
       cam.position.add(off); cam.updateMatrixWorld(); cam._reversedDepth = this.rev; cam.updateProjectionMatrix();
-      this.key[i] = { p, r, sun: sun.clone(), at: this.frame }; todo.push(i);
+      const key = { p, r, sun: sun.clone(), at: this.frame }, M = slowly ? new THREE.Matrix4() : U.uShM.value[i]; if (slowly) this.job = { ...this.back, key, M, t, fresh: true, left: new Set(this.casters) }; else { this.key[i] = key; U.uShT.value.setComponent(i, t); todo.push(i); }
       if (this.rev) BIAS.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, 1, 0, 0, 0, 0, 1); else BIAS.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-      U.uShM.value[i].copy(BIAS).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse); U.uShT.value.setComponent(i, t);
+      M.copy(BIAS).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     }
-    if (!todo.length) return;
-    const keep = [], hid = [], cut = []; for (const m of this.casters) { keep.push(m, m.material); m.material = m.material.userData.depth; }
-    const on = U.uShOn.value, tex = [0, 1, 2].map(i => U['uSh' + i].value); for (let i = 0; i < 3; i++) U['uSh' + i].value = null; const raw = U.uShD.value; U.uShD.value = null;
-    const bg = scene.background; scene.background = null;
-    for (const i of todo) { const t = U.uShT.value.getComponent(i); for (const m of this.casters) if (m.visible && small(m) < t * [0, 2.6, 1.9][i]) { m.visible = false; hid.push(m); } else if (m.visible && m.userData.far && m.userData.far.length === m.geometry.instanceCount) { const far = m.userData.far, reach = Math.hypot(this.key[i].p.x - eye.x, this.key[i].p.z - eye.z) + this.key[i].r * 1.45 + 28; let n = far.length; while (n && far[n - 1] > reach) n--; cut.push(m.geometry, far.length); m.geometry.instanceCount = n; }            // what would cover a texel or two casts nothing worth drawing
-      this.r.setRenderTarget(this.c[i].rt); this.r.setClearColor(0, 0); this.r.clear(); this.r.render(scene, this.c[i].cam); for (const m of hid) m.visible = true; for (let j = 0; j < cut.length; j += 2) cut[j].instanceCount = cut[j + 1]; hid.length = cut.length = 0; }
-    scene.background = bg; for (let i = 0; i < 3; i++) U['uSh' + i].value = tex[i]; U.uShD.value = raw; U.uShOn.value = on;
-    for (let i = 0; i < keep.length; i += 2) keep[i].material = keep[i + 1];
-    this.r.setRenderTarget(null);
+    if (!this.job) { if (!todo.length) return; } else if (todo.includes(1) || !todo.length && this.frame & 1 && slow > 1) { if (!todo.length) return; } else todo.push(3);
+    scene.updateMatrixWorld(); const old = [0, 1, 2].map(i => U['uSh' + i].value), raw = U.uShD.value, ren = this.r; for (let i = 0; i < 3; i++) U['uSh' + i].value = null; U.uShD.value = null; ren.setClearColor(0, 0);
+    const shown = m => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
+    for (const i of todo) { const J = i === 3 ? this.job : null, { rt, cam } = J || this.c[i], key = J ? J.key : this.key[i], t = J ? J.t : U.uShT.value.getComponent(i), least = t * [0, 2.6, 1.9, 1.9][i], reach = Math.hypot(key.p.x - eye.x, key.p.z - eye.z) + key.r * 1.45 + 28, kids = [], undo = [];
+      const f = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); let load = 0;
+      for (const m of J ? J.left : this.casters) {
+        if (J) { if (load > 6e5) break; J.left.delete(m); if (!this.casters.has(m)) continue; }
+        if (!shown(m) || small(m) < least) continue; let g = m.geometry; if (m.frustumCulled && !f.intersectsObject(m)) continue;                                                       // what would cover a texel or two casts nothing worth drawing
+        undo.push(m, m.material, g, g.instanceCount); m.material = m.material.userData.depth; if (i > 1 && m.userData.shade) g = m.geometry = m.userData.shade;
+        const far = m.userData.far; if (far && far.length === g.instanceCount) { let n = far.length; while (n && far[n - 1] > reach) n--; g.instanceCount = n; }
+        load += Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3 * (g.isInstancedBufferGeometry ? g.instanceCount : 1) + 4e3; kids.push(m); }
+      BOX.children = kids; ren.setRenderTarget(rt); if (!J || J.fresh) ren.clear(); if (J) J.fresh = false; const nest = kids.filter(m => m.children.length).map(m => [m, m.children]); for (const n of nest) n[0].children = []; ren.render(BOX, cam); for (const n of nest) n[0].children = n[1];
+      for (let k = 0; k < undo.length; k += 4) { const m = undo[k]; if (undo[k + 3] !== undefined) undo[k + 2].instanceCount = undo[k + 3]; m.material = undo[k + 1]; m.geometry = undo[k + 2]; }
+      if (J && !J.left.size) { this.back = this.c[2]; this.c[2] = { rt, cam }; this.key[2] = key; old[2] = rt.depthTexture; U.uShM.value[2].copy(J.M); U.uShT.value.setComponent(2, t); this.job = null; } }
+    BOX.children = []; for (let i = 0; i < 3; i++) U['uSh' + i].value = old[i]; U.uShD.value = raw; ren.setRenderTarget(null);
   }
 }
 

@@ -2,6 +2,7 @@
 // hands reach what they reach for), the gestures, and the material.
 import * as THREE from 'three';
 import { makeMaterial } from './shading.js';
+import { stream } from './stream.js';
 
 const DIR = './people/', { sin, cos, abs, min, max, PI, hypot, exp } = Math;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -189,17 +190,17 @@ export const LANES = 20;                                                       /
 export async function loadPeople() {
   const buf = await (await fetch(DIR + 'people.bin')).arrayBuffer(), n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
   const pic = async u => createImageBitmap(await (await fetch(DIR + u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' });
-  const tex = (b, srgb) => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const tex = (b, srgb) => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return stream(t); };
   const chars = await Promise.all(meta.chars.map(async c => {
     const at = (k, T, l) => new T(buf, base + c.at[k], l), P = at('p', Int16Array, c.nv * 4), B = at('b', Uint8Array, c.nv * 4), W = at('w', Uint8Array, c.nv * 4), s = skeleton(c), th = [s.B['thigh.L'], s.B['hip.L'], s.B.root];
     const back = []; for (let i = 0; i < c.nv; i++) { const y = P[i * 4 + 1] / 16000, x = P[i * 4] / 16000; if (x > .02 && x < .16 && y < s.hipY - .02 * s.k && y > s.hipY - .16 * s.k && th.includes(B[i * 4])) back.push(-P[i * 4 + 2] / 16000); } back.sort((a, b) => a - b); s.bum = clamp((back[back.length * .9 | 0] || .1) * .86, .07 * s.k, .17);
     let wide = 0; for (let i = 0; i < c.nv; i++) { const y = P[i * 4 + 1] / 16000; if (y > s.hipY - .15 * s.k && y < s.hipY + .06 * s.k && [...th, s.B['hip.R'], s.B['thigh.R'], s.B.spine1].includes(B[i * 4])) wide = max(wide, P[i * 4] / 16000); } { const g = s.sides[0]; s.out = clamp(Math.asin(clamp((wide + .035 * s.k - s.J[g.b.arm][0]) / (g.l1 + g.l2 * .8), -.2, .5)), .05, .42); }
     s.attr = { aP: new THREE.BufferAttribute(P, 4), aN: new THREE.BufferAttribute(at('n', Int8Array, c.nv * 4), 4, true), aU: new THREE.BufferAttribute(at('u', Uint16Array, c.nv * 2), 2, true), aB: new THREE.BufferAttribute(B, 4), aW: new THREE.BufferAttribute(W, 4, true) }; const ix = at('i', Uint16Array, c.ni); s.index = c.lods.map(([a, l]) => new THREE.BufferAttribute(ix.subarray(a, a + l), 1));
-    const [a, b] = await Promise.all([pic(c.name + '_c.webp'), pic(c.name + '_n.webp')]); s.page = tex(a, true); s.norm = tex(b); return s;
+    const [a, b] = await Promise.all([pic(c.name + '_c.webp'), pic(c.name + '_n.webp')]); [s.page, s.norm] = await Promise.all([tex(a, true), tex(b)]); return s;
   }));
   const S = 1024, sk = new Uint8Array(S * S * 4 * meta.skins), cv = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true });
   for (let i = 0; i < meta.skins; i++) { cv.drawImage(await pic(`skin${i}.webp`), 0, 0); sk.set(cv.getImageData(0, 0, S, S).data, i * S * S * 4); }
-  const skin = new THREE.DataArrayTexture(sk, S, S, meta.skins); skin.colorSpace = THREE.SRGBColorSpace; skin.generateMipmaps = true; skin.minFilter = THREE.LinearMipmapLinearFilter; skin.magFilter = THREE.LinearFilter; skin.anisotropy = 8; skin.needsUpdate = true;
+  const skin = new THREE.DataArrayTexture(sk, S, S, meta.skins); skin.colorSpace = THREE.SRGBColorSpace; skin.generateMipmaps = true; skin.minFilter = THREE.LinearMipmapLinearFilter; skin.magFilter = THREE.LinearFilter; skin.anisotropy = 8; await stream(skin);
   return { chars, skin };
 }
 

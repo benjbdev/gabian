@@ -5,6 +5,7 @@ import { U } from './shading.js';
 import { outside } from './zone.js';
 import { P as PAT, Kit, solidMaterial } from './solid.js';
 import * as M from './peoplemodel.js';
+import { slices } from './stream.js';
 
 const { NP, NB, WIDE, LANES, PK, GAIT } = M, { min, max, hypot, atan2, sin, cos, PI, abs } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = a => a - TAU * Math.round(a / TAU);
@@ -20,7 +21,7 @@ const AT0 = []; { let n = 0; for (const b of BAKES) { AT0.push(n); n += b[1]; } 
 const POSES = AT0[BAKES.length];
 
 export function makePeople(scene, shadows, world, street) {
-  const api = { n: 0, built: false, update, get, near, react, carry, take, hand, chars: null }, eyeWas = new THREE.Vector3(); let A = null, bakeT, liveT, live, L = [], props = null, frame = 0, view = null, grid = null, solid = null, loading = false;
+  const api = { n: 0, built: false, update, get, near, react, carry, take, hand, chars: null }, eyeWas = new THREE.Vector3(); let A = null, making = null, bakeT, liveT, live, L = [], props = null, frame = 0, view = null, grid = null, solid = null, loading = false;
   const F = []; api.folk = F;
   function load() { loading = true; M.loadPeople().then(a => { A = a; api.chars = a.chars; }, e => console.error('people', e)); }
 
@@ -34,14 +35,14 @@ export function makePeople(scene, shadows, world, street) {
     if (s.waiter) { q.set([.80, .80, .78], 0); q.set([.014, .014, .016], 4); } F.push(p); return p;
   }
   const cast = o => { const l = o.waiter ? A.waiters : o.child ? A.kids : A.adults; return pick(l); };
-  function build() {
+  function* build() {
     if (!A || !street.built) return; const G = street.G; A.waiters = []; A.kids = []; A.adults = []; A.chars.forEach((s, i) => (s.waiter ? A.waiters : s.child ? A.kids : A.adults).push(i));
     solid = new Cells(2.5); grid = new Cells(2.5); const posts = new Set(); for (const c of street.colliders) { solid.add({ x: c.x, z: c.z, r: min(c.r, 1.5) }); posts.add((c.x * 2 | 0) + ',' + (c.z * 2 | 0)); }
     for (const [x, z] of street.data?.bollard || []) if (!posts.has((x * 2 | 0) + ',' + (z * 2 | 0))) solid.add({ x, z, r: .14 });
     street.tables.forEach((t, k) => solid.add({ x: t.x, z: t.z, r: .42, table: k })); street.seats.forEach((s, k) => solid.add({ x: s.x, z: s.z, r: .27, seat: k, table: s.table })); for (const b of street.bins || []) solid.add({ x: b.x, z: b.z, r: b.kind === 'container' ? .9 : .35 }); for (const [x, z] of street.data?.bench || []) solid.add({ x, z, r: .5 });
     // walkers
     const W = street.walks, inz = W.filter(w => outside((w[0] + w[2]) / 2, (w[1] + w[3]) / 2) < 5), use = W.slice(0, N_WALK); let k = 0;
-    for (const w of use) {
+    yield; for (const w of use) { if (!(k & 31)) yield;
       const [x1, z1, x2, z2] = w, len = hypot(x2 - x1, z2 - z1), u = rnd(), x = mix(x1, x2, u), z = mix(z1, z2, u), r = k++ % 20;
       if (len < 3) { stander(x1, z1); continue; }
       if (r < 3 && free(x, z, .5)) { const a = rnd() * TAU, d = .46 + rnd() * .08, bx = x + cos(a) * d * 2, bz = z - sin(a) * d * 2; if (free(bx, bz, .4) && world.sea(bx, bz) >= 0) { const p = person(TALK, x, z, a), q = person(TALK, bx, bz, a + PI); p.mate = q; q.mate = p; q.t = p.t; q.sd = (p.sd + .5) % 1; continue; } }
@@ -54,12 +55,12 @@ export function makePeople(scene, shadows, world, street) {
     // diners, two by two
     const at = new Map(); street.seats.forEach((s, k) => { if (!at.has(s.table)) at.set(s.table, []); at.get(s.table).push(k); }); const tabs = [...at.keys()].filter(t => { const s = street.tables[t]; return outside(s.x, s.z) < 0; }); { const near = new Map(), cell = t => { const s = street.tables[t], k = (s.x / 9 | 0) + ',' + (s.z / 9 | 0); if (!near.has(k)) near.set(k, max(0, world.sea(s.x, s.z)) + rnd() * 45); return near.get(k); }, key = new Map(tabs.map(t => [t, cell(t) + (rnd() < .3 ? 1e4 : rnd() * 8)])); tabs.sort((a, b) => key.get(a) - key.get(b)); }
     let d = 0; for (const t of tabs) { if (d >= N_DINE) break; const l = at.get(t), alone = rnd() < .22, first = rnd() < .5 ? 0 : 1; let mate = null; l.forEach((k, j) => { if (d >= N_DINE || alone && j !== first % l.length || l.length > 2 && rnd() < .15) return; const s = street.seats[k], q = person(alone ? pick([EAT, SIT, PHONE]) === EAT ? EAT : SIT : pick([CHAT, CHAT, EAT, SIT]), s.x, s.z, s.a, { seat: s, seated: true, child: !alone && rnd() < .06 }); q.y = s.y; if (mate) { q.mate = mate; mate.mate = q; q.t = mate.t; q.sd = (mate.sd + .5) % 1; } else mate = q; d++; }); }
-    waiters(); api.n = F.length;
-    meshes(); makeProps(); api.built = true;
+    yield; yield* waiters(); api.n = F.length;
+    yield; yield* meshes(); yield; makeProps(); api.built = true;
   }
   /** One waiter for every big terrace: he goes from table to table round the chairs. */
-  function waiters() {
-    const left = new Set(street.tables.map((_, i) => i).filter(i => outside(street.tables[i].x, street.tables[i].z) < 0)), sets = []; for (const i of left) { left.delete(i); const g = [i]; for (let k = 0; k < g.length; k++) for (const j of left) if (hypot(street.tables[g[k]].x - street.tables[j].x, street.tables[g[k]].z - street.tables[j].z) < 2.6) { left.delete(j); g.push(j); } if (g.length > 4) sets.push(g); }
+  function* waiters() {
+    const left = new Set(street.tables.map((_, i) => i).filter(i => outside(street.tables[i].x, street.tables[i].z) < 0)), sets = []; for (const i of left) { yield; left.delete(i); const g = [i]; for (let k = 0; k < g.length; k++) for (const j of left) if (hypot(street.tables[g[k]].x - street.tables[j].x, street.tables[g[k]].z - street.tables[j].z) < 2.6) { left.delete(j); g.push(j); } if (g.length > 4) sets.push(g); }
     sets.sort((a, b) => b.length - a.length); for (const g of sets.slice(0, 48)) { const T = g.map(i => street.tables[i]), x0 = min(...T.map(t => t.x)) - 2.2, x1 = max(...T.map(t => t.x)) + 2.2, z0 = min(...T.map(t => t.z)) - 2.2, z1 = max(...T.map(t => t.z)) + 2.2; if (x1 - x0 > 30 || z1 - z0 > 30) continue;
       const st = .25, w = Math.ceil((x1 - x0) / st), h = Math.ceil((z1 - z0) / st), open = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + (i + .5) * st, z = z0 + (j + .5) * st; open[j * w + i] = free(x, z, .2) && world.sea(x, z) > .5 && world.roof(x, z) < street.G(x, z) + 1.8 ? 1 : 0; }
       // the largest open area
@@ -72,8 +73,8 @@ export function makePeople(scene, shadows, world, street) {
   function route(net, from, to) { const { w, h, open } = net, prev = new Int32Array(w * h).fill(-1), q = [from]; prev[from] = from; for (let k = 0; k < q.length; k++) { const c = q[k]; if (c === to) break; const i = c % w; for (const e of [i > 0 ? c - 1 : -1, i < w - 1 ? c + 1 : -1, c - w, c + w]) if (e >= 0 && e < w * h && open[e] && prev[e] < 0) { prev[e] = c; q.push(e); } } if (prev[to] < 0) return null; const r = []; for (let c = to; c !== from; c = prev[c]) r.push(c); r.reverse(); const pts = r.map(c => [net.x0 + (c % w + .5) * net.st, net.z0 + ((c / w | 0) + .5) * net.st]); for (let k = 0; k < 2; k++) for (let i = 1; i < pts.length - 1; i++) pts[i] = [(pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4]; return pts.filter((_, i) => i % 2 || i === pts.length - 1); }
 
   // ---------------------------------------------------------------- on the graphics card
-  function meshes() {
-    const H = POSES * A.chars.length, bake = new Float32Array(H * WIDE * 4), half = new Uint16Array(H * WIDE * 4), P = new Float32Array(NP); api.palms = new Float32Array(H * 3); A.chars.forEach((s, c) => { for (const [k, [, n]] of BAKES.entries()) for (let f = 0; f < n; f++) { clip(s, P, k, f / n); const r = c * POSES + AT0[k] + f; M.pose(s, P, bake, r * WIDE * 4); api.palms.set(M.SIDE_OUT.hand[1], r * 3); } }); for (let i = 0; i < bake.length; i++) half[i] = THREE.DataUtils.toHalfFloat(bake[i]);
+  function* meshes() {
+    const H = POSES * A.chars.length, bake = new Float32Array(H * WIDE * 4), half = new Uint16Array(H * WIDE * 4), P = new Float32Array(NP); api.palms = new Float32Array(H * 3); for (const [c, s] of A.chars.entries()) { yield; for (const [k, [, n]] of BAKES.entries()) for (let f = 0; f < n; f++) { clip(s, P, k, f / n); const r = c * POSES + AT0[k] + f; M.pose(s, P, bake, r * WIDE * 4); api.palms.set(M.SIDE_OUT.hand[1], r * 3); } } yield; for (let i = 0; i < bake.length; i++) half[i] = THREE.DataUtils.toHalfFloat(bake[i]);
     const data = (d, w, h, t) => { const x = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, t); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.needsUpdate = true; return x; }; bakeT = data(half, WIDE, H, THREE.HalfFloatType); live = new Float32Array(WIDE * LIVE * 4); liveT = data(live, WIDE, LIVE, THREE.FloatType);
     const count = A.chars.map(() => 0); F.forEach(p => count[p.c]++); A.chars.forEach((s, c) => { const mats = M.peopleMaterials(s, { uBake: { value: bakeT }, uLive: { value: liveT }, uSkin: { value: A.skin } }); L.push(mats.map((m, l) => {
       const g = new THREE.InstancedBufferGeometry(); for (const k in s.attr) g.setAttribute(k, s.attr[k]); g.setIndex(s.index[l]); const cap = max(1, count[c]), b = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * LANES), LANES); b.setUsage(THREE.DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((n, k) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(b, 4, k * 4))); g.instanceCount = 0;
@@ -166,7 +167,7 @@ export function makePeople(scene, shadows, world, street) {
   }
 
   function update(eye, dt = 1 / 60) {
-    if (!loading) load(); if (!api.built) { build(); if (!api.built) return; } dt = min(dt, .1); frame++; const vy = dt ? (eye.y - eyeWas.y) / dt : 0, ev = dt ? hypot(eye.x - eyeWas.x, vy * dt, eye.z - eyeWas.z) / dt : 0; eyeWas.copy(eye);
+    if (!loading) load(); if (!api.built) { if (!A || !street.built) return; making ||= slices(build(), 10); if (!making()) return; } dt = min(dt, .1); frame++; const vy = dt ? (eye.y - eyeWas.y) / dt : 0, ev = dt ? hypot(eye.x - eyeWas.x, vy * dt, eye.z - eyeWas.z) / dt : 0; eyeWas.copy(eye);
     if (frame % 4 === 1) { grid.clear(); for (const p of F) if (!p.seated && (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < 110 ** 2) grid.add(p); }
     for (const p of F) {
       const d2 = (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2; p.t += dt; if (p.splat > 0) p.splat = max(0, p.splat - dt * .006); const x = p.x, z = p.z, far = d2 > 110 ** 2;

@@ -1,6 +1,7 @@
 // Droppings: they fall, burst, and stay on whatever they hit, moulded to its shape. Also the little drops and rings of water.
 import * as THREE from 'three';
 import { makeMaterial, U } from './shading.js';
+import { stream } from './stream.js';
 
 /** Looks straight down at a few square metres of the scene, whatever drew them, and gives back their heights. */
 class Probe {
@@ -27,10 +28,10 @@ void main(){ vec4 s = texture(uSplat, vT); if (s.a < .02) discard; vec2 px = 1./
 const G = 22, SLOTS = 140, VN = (G + 1) ** 2;
 export function makePoop({ scene, shadows, renderer, world, street }) {
   const probe = new Probe(renderer, scene), drops = [], specks = [], rings = [], riders = [], live = [], api = { drop, burst, splash, update, onHit: null, dynamic: null, splats: 0, probe };
-  const tex = new THREE.Texture(); tex.flipY = false; tex.anisotropy = 8; tex.minFilter = THREE.LinearMipmapLinearFilter; { const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load('./food/splat.webp', b => { tex.image = b; tex.needsUpdate = true; }); }
+  const tex = new THREE.Texture(); tex.flipY = false; tex.anisotropy = 8; tex.minFilter = THREE.LinearMipmapLinearFilter; { const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load('./food/splat.webp', b => { tex.image = b; stream(tex); }); }
   const smat = makeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uSplat: { value: tex } }, fs: FS, vs: 'in vec2 aT; in vec2 aB; out vec3 vW; out vec3 vN; out vec2 vT; out vec2 vB; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix)*normal; vT = aT; vB = aB; gl_Position = projectionMatrix*viewMatrix*w; }' });
   const sheet = slots => { const g = new THREE.BufferGeometry(), n = slots * VN; for (const [k, s] of [['position', 3], ['normal', 3], ['aT', 2], ['aB', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(slots * G * G * 6), 1)); const m = new THREE.Mesh(g, smat); m.frustumCulled = false; m.userData.noProbe = true; m.renderOrder = 2; m.name = 'splats'; scene.add(m); return m; };
-  const still = sheet(SLOTS); still.matrixAutoUpdate = false; let slot = 0;
+  const still = sheet(SLOTS); still.geometry.setDrawRange(0, 0); still.matrixAutoUpdate = false; let slot = 0;
   /** Moulds one splat of width w over the height picture f, turned towards `turn`. frame (x, y, z) is taken off for things that move. */
   function mould(m, k, f, x, z, w, turn, ref, o = { x: 0, y: 0, z: 0 }, lo = -98) {
     const A = m.geometry.attributes, I = m.geometry.index, v0 = k * VN, c = Math.cos(turn), s = Math.sin(turn), var_ = Math.random() * 4 | 0, ys = new Float32Array(VN), X = new Float32Array(VN), Z = new Float32Array(VN), smooth = (px, pz) => { const e = f.R / f.N * .8; let a = 0, n = 0; const c0 = f.at(px, pz); if (c0 < -50) return c0; for (const [i, j] of [[0, 0], [e, 0], [-e, 0], [0, e], [0, -e]]) { const h = f.at(px + i, pz + j); if (Math.abs(h - c0) < .05) { a += h; n++; } } return a / n; };
@@ -87,7 +88,7 @@ export function makePoop({ scene, shadows, renderer, world, street }) {
     if (who?.own) return true;                                    // the people wear their own
     const rider = who && who.frame ? who.frame() : null, off = rider ? { x: x - rider.x, z: z - rider.z } : null, R = w * .72; probe.look(x, y + .75, z, R, rider ? 3 : 2.6, f => {
       if (!f) return; if (rider) { let m = riders.length >= 14 ? riders.shift() : null; const M = m ? m.m : sheet(1); mould(M, 0, f, x, z, who.kind === 'car' ? w : w * .8, turn, () => -99, { x, y: rider.y, z }, who.kind === 'car' ? rider.y + .35 : rider.y + .7); M.visible = true; M.matrixAutoUpdate = false; riders.push({ m: M, frame: who.frame, a0: rider.a, off, t: 0, life: who.kind === 'car' ? 200 : 70 }); }
-      else { const r0 = world.roof(x, z), onRoof = r0 > world.ground(x, z) + 1.5 && y > r0 - 2.5; mould(still, slot % SLOTS, f, x, z, w, turn, (px, pz) => { const g = Math.abs(world.ground(px, pz) - y) < 1 ? world.ground(px, pz) : -99; return onRoof ? -99 : g; }); slot++; } api.splats++; });
+      else { const r0 = world.roof(x, z), onRoof = r0 > world.ground(x, z) + 1.5 && y > r0 - 2.5; mould(still, slot % SLOTS, f, x, z, w, turn, (px, pz) => { still.geometry.setDrawRange(0, Math.min(slot + 1, SLOTS) * G * G * 6); const g = Math.abs(world.ground(px, pz) - y) < 1 ? world.ground(px, pz) : -99; return onRoof ? -99 : g; }); slot++; } api.splats++; });
     return true;
   }
   function update(dt) { for (const q of streaks) q.age.value += dt;

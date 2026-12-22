@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeMaterial, U } from './shading.js';
 import { load } from './format.js';
+import { stream } from './stream.js';
 
 const V_IN = /* glsl */`in vec4 aN; in vec2 aT; in vec4 aC; out vec3 vW; out vec3 vN; out vec2 vT; out vec4 vC; out float vA;`;
 const VS = /* glsl */`${V_IN} in vec4 iA; in vec4 iQ; vec3 turn(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
@@ -34,7 +35,7 @@ export const MENU = {
 };
 /** Extra models that are never eaten: assiette, bol, papier, sac, caisse. */
 export function makeFood({ scene, shadows }) {
-  const tex = (u, srgb) => { const t = new THREE.Texture(); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load(u, b => { t.image = b; t.needsUpdate = true; }); return t; };
+  const tex = (u, srgb) => { const t = new THREE.Texture(); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load(u, b => { t.image = b; stream(t); }); return t; };
   const uniforms = { uFood: { value: tex('./food/food.webp', true) }, uFoodN: { value: tex('./food/food_n.webp') } }, mat = makeMaterial({ vs: VS, fs: FS, uniforms }), gmat = makeMaterial({ vs: GVS, fs: GFS, uniforms, side: THREE.DoubleSide });
   const api = { ready: false, items: new Set(), box: {}, add, remove, update, giant: null, top: null }, kinds = {}, CAP = 160, FAR = 95, q0 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   load('./food/food.bin').then(d => {

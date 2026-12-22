@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeMaterial, U } from './shading.js';
+import { stream } from './stream.js';
 const R = 135;
 let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -10,7 +11,7 @@ const CELL = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1]];                  
 function texture(file, srgb) {
   const t = new THREE.Texture(); t.image = null; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; if (file === 'bark') t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   const v = { value: new THREE.DataTexture(new Uint8Array(srgb ? [110, 110, 110, 0] : [128, 128, 255, 255]), 1, 1) }; v.value.needsUpdate = true;
-  const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load(`./light/${file}.webp`, b => { t.image = b; t.needsUpdate = true; v.value = t; }, undefined, e => console.warn(file, e)); return v;
+  const l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load(`./light/${file}.webp`, b => { t.image = b; stream(t).then(() => { v.value = t; }); }, undefined, e => console.warn(file, e)); return v;
 }
 // crown space: x,z in -1..1 of the radius, y 0..1 from the foot of the crown to the top; trunk y is negative down to -1 (the ground)
 function card(p, n, size, cell, out, upright = 0) {
@@ -74,7 +75,7 @@ export class Trees {
           vW = aP + q; vN = normalize(vec3(m*normal.xz, normal.y).xzy); vC = tint(rn); vU = uv; vA = uv.x < -.5 ? .55 : mix(.45, 1., smoothstep(-.1, .80, p.y))*mix(.62, 1., smoothstep(.15, .8, length(p.xz))); vL = p; gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.); }` }));
       m.frustumCulled = false; scene.add(m); shadows.add(m); return m; });
     const lump = (l) => { const g = l.map(([x, y, z, r, d]) => { const s = new THREE.IcosahedronGeometry(r, d); s.translate(x, y, z); s.deleteAttribute('uv'); return s; }); return mergeGeometries(g); };
-    this.mid = lump([[.02, .60, 0, .60, 1], [.42, .42, .22, .48, 1], [-.40, .46, .28, .47, 1], [-.02, .42, -.48, .47, 1]]); this.far = lump([[0, .52, 0, .86, 0]]);
+    this.mid = lump([[.02, .60, 0, .60, 1], [.42, .42, .22, .48, 1], [-.40, .46, .28, .47, 1], [-.02, .42, -.48, .47, 1]]); this.far = lump([[0, .52, 0, .86, 0]]); { const s = new THREE.OctahedronGeometry(.95, 0); s.translate(0, .52, 0); s.deleteAttribute('uv'); this.speck = s; }
     this.mat = makeMaterial({ fs: FS_CLUMP, vs: DECODE + `out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vL; out float vA; void main(){ float h, r, f, rn; crown(h, r, f, rn); vec3 p = position; float a = rn*41., cs = cos(a), sn = sin(a); mat2 m = mat2(cs, sn, -sn, cs); p *= .84 + .32*fract(sin(dot(position, vec3(12.9, 78.2, 37.7)) + rn*7.)*437.5); vec3 q = vec3(p.x*r, f + p.y*(h - f), p.z*r); if (aT > 2.5) q.y = h - r*.4 + (p.y - .5)*r*.8; q.xz = m*q.xz; vW = aP + q; vL = p; vN = normalize(vec3(m*normal.xz, normal.y).xzy); vA = mix(.42, 1., smoothstep(0., .9, position.y)); vC = tint(rn);
       if (distance(aP.xz, uNear.xy) < uNear.z){ gl_Position = vec4(2., 2., 2., 0.); return; } gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.); }` });
     this.tiles = []; world.addEventListener('tile', e => this.add(e.detail));
@@ -83,12 +84,16 @@ export class Trees {
     const pal = []; const P = this.palms; for (let i = 0; i < P.length; i += 2) if (P[i] >= t.x && P[i] < t.x + 512 && P[i + 1] >= t.z && P[i + 1] < t.z + 512) pal.push(P[i], P[i + 1]);
     let p = t.tp, a = t.ta; if (!p && !pal.length) return; const n0 = p ? p.length / 3 : 0, n = n0 + pal.length / 2;
     if (pal.length) { const q = new Float32Array(n * 3), b = new Uint8Array(n * 6); if (p) { q.set(p); b.set(a); } for (let i = 0; i < pal.length / 2; i++) { const k = n0 + i, x = pal[i * 2], z = pal[i * 2 + 1]; q.set([x, this.w.ground(x, z), z], k * 3); b.set([(8 + (x * 7.3 % 1 + 1) % 1 * 5) * 8, 2.7 * 30, 90, 110, 70, 3], k * 6); } p = q; a = b; }
-    t.tp = p; t.ta = a; const ib = new THREE.InstancedInterleavedBuffer(a, 6), ip = new THREE.InstancedBufferAttribute(p, 3); let r = 0, lo = 1e9, hi = 0; for (let i = 0; i < n; i++) { lo = Math.min(lo, p[i * 3 + 1]); hi = Math.max(hi, p[i * 3 + 1]); } const sph = new THREE.Sphere(new THREE.Vector3(t.x + 256, (lo + hi) / 2 + 6, t.z + 256), 375 + (hi - lo) / 2);
-    const mk = base => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); if (base.index) g.setIndex(base.index); g.setAttribute('aP', ip); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(ib, 2, 0)); g.setAttribute('aC', new THREE.InterleavedBufferAttribute(ib, 3, 2)); g.setAttribute('aT', new THREE.InterleavedBufferAttribute(ib, 1, 5)); g.instanceCount = n; g.boundingSphere = sph; return g; };
-    const m = new THREE.Mesh(mk(this.far), this.mat); m.userData.g = [mk(this.mid), m.geometry]; this.scene.add(m); this.sh.add(m); t.trees = m; this.tiles.push(t); this.c.x = 1e9;
+    // near the port in quarters (views of one array: landmarks.js may yet take trees out of it), so that only the trees close by get the rounder crown; further off a whole tile at once
+    const cut = Math.abs(t.x + 41) < 1000 && Math.abs(t.z + 906) < 900 ? 2 : 1, side = 512 / cut, own = Array.from({ length: cut * cut }, () => []); for (let i = 0; i < n; i++) own[Math.min(cut - 1, Math.max(0, Math.floor((p[i * 3 + 2] - t.z) / side))) * cut + Math.min(cut - 1, Math.max(0, Math.floor((p[i * 3] - t.x) / side)))].push(i);
+    { const P2 = new Float32Array(n * 3), A2 = new Uint8Array(n * 6); let k = 0; for (const l of own) for (const i of l) { P2.set(p.subarray(i * 3, i * 3 + 3), k * 3); A2.set(a.subarray(i * 6, i * 6 + 6), k++ * 6); } p = P2; a = A2; } t.tp = p; t.ta = a; t.trees = []; let k0 = 0;
+    own.forEach((l, c) => { const n = l.length, x = t.x + (c % cut + .5) * side, z = t.z + (Math.floor(c / cut) + .5) * side; if (!n) return; const P = p.subarray(k0 * 3, (k0 + n) * 3), ib = new THREE.InstancedInterleavedBuffer(a.subarray(k0 * 6, (k0 + n) * 6), 6), ip = new THREE.InstancedBufferAttribute(P, 3); k0 += n;
+      let lo = 1e9, hi = 0; for (let i = 0; i < n; i++) { lo = Math.min(lo, P[i * 3 + 1]); hi = Math.max(hi, P[i * 3 + 1]); } const sph = new THREE.Sphere(new THREE.Vector3(x, (lo + hi) / 2 + 6, z), side * .71 + 12 + (hi - lo) / 2);
+      const mk = base => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); if (base.index) g.setIndex(base.index); g.setAttribute('aP', ip); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(ib, 2, 0)); g.setAttribute('aC', new THREE.InterleavedBufferAttribute(ib, 3, 2)); g.setAttribute('aT', new THREE.InterleavedBufferAttribute(ib, 1, 5)); g.instanceCount = n; g.boundingSphere = sph; return g; };
+      const m = new THREE.Mesh(mk(this.far), this.mat); m.userData.g = [mk(this.mid), m.geometry, mk(this.speck)]; m.userData.shade = m.geometry; this.scene.add(m); this.sh.add(m); m.userData.box = [x, z, side / 2]; t.trees.push(m); }); this.tiles.push(t); this.c.x = 1e9;
   }
   update(eye) {
-    for (const t of this.tiles) { const d = Math.hypot(t.d, Math.max(0, eye.y - 80)); t.trees.geometry = t.trees.userData.g[d < 240 ? 0 : 1]; t.trees.visible = d < 6500; }
+    for (const t of this.tiles) for (const m of t.trees) { const [x, z, h] = m.userData.box, d = Math.hypot(Math.max(0, Math.abs(eye.x - x) - h), Math.max(0, Math.abs(eye.z - z) - h), Math.max(0, eye.y - 80)); m.geometry = m.userData.g[d < 240 ? 0 : d < 2600 ? 1 : 2]; m.visible = d < 6500; }
     if (eye.y - this.w.ground(eye.x, eye.z) > 170) { if (U.uNear.value.z) { U.uNear.value.z = 0; for (const m of this.near) m.geometry.instanceCount = 0; this.c.x = 1e9; } return; }
     if (Math.hypot(eye.x - this.c.x, eye.z - this.c.y) < 14) return; this.c.set(eye.x, eye.z);
     const cnt = [0, 0, 0, 0, 0], l = [], far = [[], [], [], [], []]; for (const t of this.tiles) { if (t.d > R) continue; for (let i = 0; i < t.tp.length / 3; i++) { const d = Math.hypot(t.tp[i * 3] - eye.x, t.tp[i * 3 + 2] - eye.z); if (d < R) l.push([d, t, i]); } }

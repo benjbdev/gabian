@@ -2,19 +2,9 @@
 import * as THREE from 'three';
 import { makeMaterial } from './shading.js';
 
-const fr = x => x - Math.floor(x);
-export const h1 = n => fr(Math.sin(n * 12.9898) * 43758.5453);
-export const WALLS = ['e4d8c0', 'dcc094', 'e0c3aa', 'ebe4d6', 'd2c7b0', 'd6ab8c', 'e6d6ae', 'dcd1c0', 'cbbd9f', 'e5cdb6', 'efe9dc', 'cfa67c'];
-export const SHUT = ['6f8794', '5f7560', '8a7a66', 'dcd8cc', '7d5a43', '94a9ae', '4c6272', 'a7a08f'];
+import { WALLS, SHUT, BAY, GFH, FLR } from './layout.js';
+import { stream } from './stream.js';
 const glslCols = (n, a) => `const vec3 ${n}[${a.length}] = vec3[](${a.map(h => { const c = new THREE.Color('#' + h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',')});`;
-const BAY = [2.45, 3.2, 3.0, 3.0, 6, 9, 4.2], GFH = [3.9, 2.9, 3.1, 3.8, 4, 9, 5.5], FLR = [3.05, 2.9, 2.85, 3.3, 4, 9, 6];
-export function layout(st, L, H) {
-  let gf = GFH[st]; if (st === 0 && H < 6.6) gf = 3; const n = Math.max(1, Math.floor((L - .5) / BAY[st] + .5)), nf = Math.max(0, Math.floor((H - .45 - gf) / FLR[st] + .5)), fh = nf ? (H - .45 - gf) / nf : 0;
-  return { gf, n, cw: L / n, nf, fh };
-}
-/** A steady chance for each window, the same here and in the shader: small numbers only, so that both round alike. */
-export const hw = (c, f, a, b) => fr(fr(c * .618034 + f * .414214 + a * .137 + b * .0719) * 17.31);
-export const shopFront = (s1, L, H, fl, st) => fl === 2 && (st === 0 || st === 2) && L > 3 && H > 5 && h1(s1 * 1.7 + 3) < (st === 0 ? .5 : .25);
 
 const VS = /* glsl */`
 in vec4 aN; in vec2 aW; in vec4 aI; in vec2 aD;
@@ -163,7 +153,7 @@ let cover = null; const waiting = [];
 function cut(g, key) { const l = cover[key], x = g.index; if (l && x) { for (const k of l) x.array.fill(0, g.userData.wall + k * 6, g.userData.wall + k * 6 + 6); x.needsUpdate = true; } if (x) x.onUpload(function () { this.array = null; }); }
 export const covered = (key, i) => !!cover?.[key]?.includes(i);
 export function cutWalls(c) { cover = c || {}; for (const [g, key] of waiting.splice(0)) cut(g, key); }
-const tex = (n, srgb) => { const t = new THREE.TextureLoader().load(`./facades/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return { value: t }; };
+const tex = (n, srgb) => { const t = new THREE.Texture(), v = { value: new THREE.Texture() }, l = new THREE.ImageBitmapLoader(); l.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); l.load(`./facades/${n}.webp`, b => { t.image = b; stream(t).then(() => { v.value = t; }); }); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return v; };
 const shared = { uDet: tex('plaster'), uTiles: tex('tiles', true), uTilesN: tex('tilesn') };
 let fresh = null;
 export const buildingMaterial = (uniforms) => { if (fresh && uniforms.uT) { const t = uniforms.uT.value, key = Math.round((t.x + 5120) / 512) + '_' + Math.round((6144 - t.y) / 512 - 1), g = fresh; fresh = null; if (cover) cut(g, key); else waiting.push([g, key]); } return makeMaterial({ vs: VS, fs: FS, uniforms: { ...uniforms, ...shared } }); };

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { terrainGeometry, terrainMaterial, setStep, quayMaterial } from './ground.js';
 import { buildingGeometry, buildingMaterial } from './facade.js';
 import { U } from './shading.js';
+import { stream } from './stream.js';
 export const S = 512, X0 = -5120, Z1 = 6144;             // west edge, south edge
 const BASE = './data/';
 export class World extends EventTarget {
@@ -47,7 +48,7 @@ export class World extends EventTarget {
   detail(eye) {
     const l = [...this.tiles.values()].filter(t => t.state === 2).sort((a, b) => a.d - b.d), up = Math.max(0, eye.y - 60);
     for (const t of l) { const d = Math.hypot(t.d, up); setStep(t.terrain.geometry, d < 900 ? 1 : d < 2200 ? 2 : d < 4500 ? 4 : 8);
-      if (t.photo && !t.pq && d < 1900 && this.photos < 4) { t.pq = true; this.photos++; this.img.load(BASE + `o/${t.i}_${t.j}.webp`, b => { this.photos--; const x = new THREE.Texture(b); x.colorSpace = THREE.SRGBColorSpace; x.flipY = false; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = this.aniso; x.needsUpdate = true; t.p = x; t.u.uOrtho.value = x; t.u.uOM.value = new THREE.Vector4(t.x, t.z, 1 / S, 1 / S); this.last = null; }, undefined, () => { this.photos--; }); }
+      if (t.photo && !t.pq && d < 1900 && this.photos < 4) { t.pq = true; this.photos++; this.img.load(BASE + `o/${t.i}_${t.j}.webp`, async b => { const x = new THREE.Texture(b); x.colorSpace = THREE.SRGBColorSpace; x.flipY = false; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = this.aniso; await stream(x); this.photos--; t.p = x; t.u.uOrtho.value = x; t.u.uOM.value = new THREE.Vector4(t.x, t.z, 1 / S, 1 / S); this.last = null; }, undefined, () => { this.photos--; }); }
       if (t.p && d > 2900) { t.p.image.close?.(); t.p.dispose(); t.p = null; t.pq = false; t.u.uOrtho.value = this.tex.city; t.u.uOM.value = this.overview; }
       if (t.g && t.d > 900) { t.g.dispose(); t.g = null; t.gm = null; t.gq = false; t.u.uHas.value = 0; t.u.uGround.value = this.tex.blank; } }
   }

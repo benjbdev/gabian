@@ -20,6 +20,8 @@ import { makeMusic } from './music.js';
 import { outside } from './zone.js';
 import { makeRelief } from './facadekit.js';
 import { makePhotoWalls } from './photo.js';
+import { pump } from './stream.js';
+import { makeWarm } from './warm.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true }); renderer.autoClear = false; renderer.info.autoReset = false; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -47,14 +49,14 @@ if (q.has('play')) game.start(); else if (!q.has('free') && !q.has('film')) game
 ctl.addEventListener('key', e => { if (e.detail.code === 'KeyF' && !gull.active && outside(ctl.pos.x, ctl.pos.z) < 0) ctl.setMode(ctl.mode === 'fly' ? 'walk' : 'fly'); });
 let hour = 20.2; setHour(hour); let moved = true; M.hour = h => { hour = h; setHour(h); moved = true; };
 function size() { const d = Math.min(devicePixelRatio, 2) * (M.scale || 1); renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false); post.size(Math.round(innerWidth * d), Math.round(innerHeight * d)); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
-let last = performance.now(); const dir = new THREE.Vector3();
+const warm = M.warm = makeWarm(renderer, scene); let last = performance.now(); const dir = new THREE.Vector3();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (!M.hold) tick(dt);
 }
 function tick(dt) {
   U.uTime.value += dt; ctl.update(dt); people.update(ctl.pos, dt); touch(); game.update(dt); tune.mode = game.mode && ui.state === 'pause' ? 'pause' : game.mode; tune.chaos = 1 + game.S.chaos; tune.timeLeft = game.S.time; tune.rush = gull.active ? gull.rush : 0; music.update(dt, tune); flock.update(ctl.pos, dt); world.update(ctl.pos); trees.update(ctl.pos); boats.update(ctl.pos); street.update(ctl.pos, dt); vehicles.update(ctl.pos, dt); relief.update(ctl.pos); marks.tick(U.uTime.value);
   const h = Math.max(1.5, ctl.pos.y - Math.max(.5, world.ground(ctl.pos.x, ctl.pos.z))); cam.near = Math.min(4, .12 + h * .01); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.uEye.value.copy(cam.position); seaMesh.position.x = cam.position.x; seaMesh.position.z = cam.position.z;
-  post.rush = gull.active ? gull.rush * (M.rush ?? .38) : 0; cam.getWorldDirection(dir); renderer.info.reset(); shadows.update(scene, cam.position, dir, h, moved); moved = false; post.render(scene, cam); M.frames = (M.frames || 0) + 1;
+  post.rush = gull.active ? gull.rush * (M.rush ?? .38) : 0; cam.getWorldDirection(dir); pump(renderer, gull.active ? 2.2e6 : 4e6); warm.update(); renderer.info.reset(); shadows.update(scene, cam.position, dir, h, moved); moved = false; post.render(scene, cam); M.frames = (M.frames || 0) + 1;
 }
 requestAnimationFrame(frame);
 M.tick = tick;                                       // lets a recording step the scene frame by frame (set M.hold)

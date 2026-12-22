@@ -1,6 +1,7 @@
 // Terrain, streets, quays and the hills around the city. Round the Vieux-Port the ground is paved with scanned stone laid out by a plan (tools/street.py, tools/paving.py).
 import * as THREE from 'three';
 import { makeMaterial, U } from './shading.js';
+import { stream } from './stream.js';
 
 const N = 129;
 const grid = {};
@@ -31,7 +32,7 @@ export function planAt(k, x, z) {
 async function strip(url, srgb) {                                  // a column of squares becomes the layers of one texture
   const b = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), N = b.width, L = b.height / N, d = new Uint8Array(N * N * 4 * L), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true });
   for (let i = 0; i < L; i++) { x.drawImage(b, 0, -i * N); d.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); await new Promise(r => setTimeout(r)); } b.close();
-  const t = new THREE.DataArrayTexture(d, N, N, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(d, N, N, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return stream(t);
 }
 export const loadStrip = strip;
 /** Loads the plan and its materials; the terrain uses them from then on. */
@@ -162,7 +163,10 @@ export function makeFar(fh, tex) {
   const M = 512, S = 65536, cz = 512; const g = new THREE.PlaneGeometry(S, S, M - 1, M - 1); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
   for (let i = 0; i < M * M; i++) { const h = fh[i] / 4, x = ((i % M) + .5) / M * S - S / 2, z = (Math.floor(i / M) + .5) / M * S - S / 2 + cz; const inside = x > -5060 && x < 5060 && z > -5060 && z < 6080; p.setXYZ(i, x, inside ? Math.min(h, 1) - 40 : h < .6 ? -30 : h, z); }
   g.computeVertexNormals(); g.computeBoundingSphere();
-  return new THREE.Mesh(g, makeMaterial({ vs: 'out vec3 vW; out vec3 vN; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }', uniforms: { uFar: { value: tex } },
+  const mat = makeMaterial({ vs: 'out vec3 vW; out vec3 vN; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }', uniforms: { uFar: { value: tex } },
     fs: `in vec3 vW; in vec3 vN; out vec4 o; uniform sampler2D uFar; void main(){ if (vW.y < .4 || (vW.x > -5120. && vW.x < 5120. && vW.z > -5120. && vW.z < 6144.)) discard; vec3 n = normalize(vN); n = normalize(vec3(n.x*1.35, n.y, n.z*1.35)); vec3 a = texture(uFar, (vW.xz - vec2(0., 512.))/65536. + .5).rgb*1.6 + .006;
-      vec3 c = lit(a, n, vW, 1., .95, 0.) + a*vec3(1., .6, .28)*uNight*.18*step(vW.y, 220.)*smoothstep(.12, .3, a.r); o = vec4(haze(c, vW), 1.); }` }));
+      vec3 c = lit(a, n, vW, 1., .95, 0.) + a*vec3(1., .6, .28)*uNight*.18*step(vW.y, 220.)*smoothstep(.12, .3, a.r); o = vec4(haze(c, vW), 1.); }` });
+  const X = g.index.array, cells = new Map(), out = new THREE.Group(), gone = i => p.getY(i) < .4, under = i => { const x = p.getX(i), z = p.getZ(i); return x > -5120 && x < 5120 && z > -5120 && z < 6144; };
+  for (let i = 0; i < X.length; i += 3) { const t = [X[i], X[i + 1], X[i + 2]]; if (t.every(gone) || t.every(under)) continue; const k = Math.floor((X[i] % M) / 64) + Math.floor(X[i] / M / 64) * 8; let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(...t); }
+  for (const l of cells.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', p); q.setAttribute('normal', g.attributes.normal); q.setIndex(l); const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(q, mat); m.matrixAutoUpdate = false; out.add(m); } return out;
 }

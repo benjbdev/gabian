@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { makeMaterial, U } from './shading.js';
 import { load } from './format.js';
 import { addWake } from './seasky.js';
+import { stream } from './stream.js';
 
 const VS = /* glsl */`
 in vec4 aC, aX, iA, iB, iC, iD; uniform float uTime, uVH; uniform vec3 uEye;
@@ -72,7 +73,7 @@ function names() {
   for (let i = 0; i < 132; i++) { const t = i < 64 ? N[i] : i < 128 ? 'MA ' + (400 + r(560)) + ' ' + String(r(900) + 100) : ['FERRY BOAT', 'NAVETTE DU PORT', 'CALANQUES ET ÎLES', 'LE FERRY'][i - 128]; x.font = i < 64 ? F[i % 4] : '700 48px "Helvetica Neue", Arial'; x.fillText(i % 4 === 1 && i < 64 ? t.toUpperCase() : t, (i % 4 + .5) * W, ((i >> 2) + .54) * H, W - 16); }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t; }
 export async function strip(url, srgb) { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), S = b.height, n = b.width / S, c = document.createElement('canvas'); c.width = b.width; c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = new Uint8Array(S * S * 4 * n); for (let i = 0; i < n; i++) d.set(x.getImageData(i * S, 0, S, S).data, i * S * S * 4);
-  const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
+  const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return stream(t); }
 
 const PAINT = [['#fbfbf8', 11], ['#f1efe6', 3], ['#16243f', 1.5], ['#5f1519', .4], ['#1d3b36', .4], ['#b9c6cf', .6], ['#2b2f33', .4]], WOOD = [['#f2f0e8', 4], ['#2f6fa8', 2.5], ['#2f7f73', 2], ['#b5352b', 1.3], ['#e0ad36', 1], ['#5da0b8', 2], ['#23395c', 1]], CLOTH = [['#1c3557', 5], ['#e6dfcf', 3], ['#5d666c', 2.5], ['#23272b', 1.2], ['#6b1f28', .9], ['#1f5a52', .7], ['#3f6d96', 1]], TENT = [['#3f6f9e', 3], ['#d9cfb8', 3], ['#3d6b58', 1.6], ['#8d959a', 1.6], ['#1c3557', 1.6], ['#2f8f9d', 1]], TUBE = [['#8b9196', 4], ['#2c3033', 2], ['#d8d9d6', 2], ['#b5352b', .5]];
 const STRIDE = 16, SMALL = ['pont', 'post', 'pile', 'ring', 'gate'];

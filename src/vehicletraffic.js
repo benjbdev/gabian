@@ -20,9 +20,10 @@ const round_ = p => { if (p.length < 3) return p; const r = [p[0]]; for (let i =
 function beside(p, o) { const n = p.length, r = []; for (let i = 0; i < n; i++) { const a = p[max(0, i - 1)], b = p[i], c = p[min(n - 1, i + 1)]; let ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1]; const lu = hypot(ux, uz), lv = hypot(vx, vz); if (!lu) { ux = vx / lv; uz = vz / lv; vx = ux; vz = uz; } else if (!lv) { ux /= lu; uz /= lu; vx = ux; vz = uz; } else { ux /= lu; uz /= lu; vx /= lv; vz /= lv; } let mx = ux + vx, mz = uz + vz; const m = hypot(mx, mz) || 1; mx /= m; mz /= m; const k = o / max(.6, mx * ux + mz * uz); r.push([b[0] - mz * k, b[1] + mx * k]); } return r; }
 
 /** The roads as lanes. Parked cars that leave no room for a lane come back in `gone`. */
-export function makeRoads(S, park = [], cross = []) {
-  const E = [], ends = new Map(), gone = new Set(), cells = new Map(), C = 40;
-  for (let i = 0; i < S.rs.length; i++) {
+/** A generator: hand it to slices() of stream.js. */
+export function* makeRoads(S, park = [], cross = []) {
+  let tally = 0; const E = [], ends = new Map(), gone = new Set(), cells = new Map(), C = 40;
+  for (let i = 0; i < S.rs.length; i++) { if (!(++tally & 63)) yield;
     const n = S.rm[i * 3], fl = S.rm[i * 3 + 2], half = S.rw[i * 5] / 20, imp = S.rw[i * 5 + 2], way = fl & 8 ? 1 : fl & 16 ? -1 : 0; if (fl & 7 || S.rw[i * 5 + 4] !== 4 || half < (way ? 1.5 : 2.2)) continue;
     const p = []; for (let k = 0; k < n; k++) { const q = (S.rs[i] + k) * 3, x = S.rp[q], z = S.rp[q + 2], l = p[p.length - 1]; if (!l || hypot(x - l[0], z - l[1]) > .05) p.push([x, z]); } if (p.length < 2) continue; const t = track(p); if (t.len < 1.5) continue;
     const e = { p, len: t.len, half, imp, way, pk: [[], []], k: [key(...p[0]), key(...p[p.length - 1])], out: [[], []] }; E.push(e); e.k.forEach((k, j) => (ends.get(k) || ends.set(k, []).get(k)).push([e, j]));
@@ -32,7 +33,7 @@ export function makeRoads(S, park = [], cross = []) {
   park.forEach((q, i) => { const n = nearest(q[0], q[1], e => e.half >= 2.4); if (n && n.d < n.e.half + .6) n.e.pk[n.o > 0 ? 1 : 0].push(i); });
   // the width left between the kerbs or parked cars, shared out into lanes
   const lanes = [];
-  for (const e of E) {
+  for (const e of E) { if (!(++tally & 63)) yield;
     const room = () => [-e.half + (e.pk[0].length ? 2.12 : .1), e.half - (e.pk[1].length ? 2.12 : .1)], need = e.way ? 2.25 : 4.6; let [lo, hi] = room();
     while (hi - lo < need && (e.pk[0].length || e.pk[1].length)) { const s = !e.pk[0].length || (e.pk[1].length && e.pk[1].length < e.pk[0].length) ? 1 : 0; e.pk[s].forEach(i => gone.add(i)); e.pk[s] = []; [lo, hi] = room(); }
     const w = hi - lo, mid = (lo + hi) / 2, rev = e.p.slice().reverse(), v = e.imp <= 2 ? 14 : e.imp === 3 ? 11 : e.imp === 4 ? 10 : e.half > 2.6 ? 8 : 6;
@@ -42,17 +43,17 @@ export function makeRoads(S, park = [], cross = []) {
     for (const dir of e.way ? [e.way] : [1, -1]) { const own = e.way ? w : w / 2, mine = ok ? slot.filter(c => e.way || c * dir > .3).map(c => c * dir).sort((p, q) => p - q) : null, n = mine ? mine.length : max(1, min(3, floor(own / 2.95))), W = mine ? W0 : min(3.5, own / n); for (let j = 0; j < n; j++) { const o = mine ? mine[j] : e.way ? mid * dir + (j - (n - 1) / 2) * W : mid * dir + W * (j + .5); const l = { e, dir, j, n, W, o, v, imp: e.imp, q: [], out: [], in: [], stops: [], id: lanes.length }; l.raw = dir > 0 ? e.p : rev; lanes.push(l); e.out[dir > 0 ? 0 : 1].push(l); } }
   }
   // cut lanes back where roads meet, so that the curve has room
-  for (const l of lanes) { const e = l.e, trim = k => { const o = ends.get(k).filter(q => q[0] !== e); return !o.length ? 0 : o.length === 1 ? min(2.5, e.len * .25) : min(max(...o.map(q => q[0].half)) + 1.8, e.len * .42); }; const [k0, k1] = l.dir > 0 ? e.k : [e.k[1], e.k[0]]; l.k0 = k0; l.k1 = k1;
+  for (const l of lanes) {  if (!(++tally & 63)) yield; const e = l.e, trim = k => { const o = ends.get(k).filter(q => q[0] !== e); return !o.length ? 0 : o.length === 1 ? min(2.5, e.len * .25) : min(max(...o.map(q => q[0].half)) + 1.8, e.len * .42); }; const [k0, k1] = l.dir > 0 ? e.k : [e.k[1], e.k[0]]; l.k0 = k0; l.k1 = k1;
     const p = round_(round_(cut(beside(l.raw, l.o), 0, 1e9).length > 1 ? beside(l.raw, l.o) : l.raw)), t = track(p), a = min(trim(k0), t.len * .45), b = t.len - min(trim(k1), t.len * .45); Object.assign(l, track(cut(p, a, b))); delete l.raw; const n = l.p.length, u = l.p[1], v = l.p[n - 2]; l.h0 = atan2(-(u[1] - l.p[0][1]), u[0] - l.p[0][0]); l.h1 = atan2(-(l.p[n - 1][1] - v[1]), l.p[n - 1][0] - v[0]); l.deg = ends.get(k1).length; bend(l); }
   // joins: turn right from the right-hand lane, left from the left-hand one
   const nodes = new Map();
-  for (const [k, es] of ends) { if (es.length < 2) continue; const N = { k, c: [], hold: new Set(), sig: null }; nodes.set(k, N);
+  for (const [k, es] of ends) {  if (!(++tally & 63)) yield; if (es.length < 2) continue; const N = { k, c: [], hold: new Set(), sig: null }; nodes.set(k, N);
     for (const [e, i] of es) for (const [f, j] of es) { if (e === f) continue; const A = e.out[i ? 0 : 1], B = f.out[j ? 1 : 0]; if (!A.length || !B.length) continue; const turn = wrap(B[0].h0 - A[0].h1); if (abs(turn) > 2.75) continue;
       for (const a of A) { let bs; if (es.length > 2 && turn > .75) bs = a.j === 0 ? [B[0]] : []; else if (es.length > 2 && turn < -.75) bs = a.j === a.n - 1 ? [B[B.length - 1]] : []; else bs = [B[round(a.j * (B.length - 1) / max(1, a.n - 1))]]; for (const b of bs) join(N, a, b, turn); } }
     for (const [e, i] of es) for (const a of e.out[i ? 0 : 1]) if (!a.out.length) for (const [f, j] of es) if (f !== e) for (const b of f.out[j ? 1 : 0].slice(0, 1)) { const t = wrap(b.h0 - a.h1); if (abs(t) < 2.75) join(N, a, b, t); } }
   function join(N, a, b, turn) { const A = a.p[a.p.length - 1], B = b.p[0], ch = hypot(B[0] - A[0], B[1] - A[1]); if (ch > 1 && cos(atan2(-(B[1] - A[1]), B[0] - A[0]) - a.h1) < .05) return; const c = { N, a, b, turn, link: true, q: [], stops: [], hold: false, imp: a.imp, ch, W: min(a.W, b.W) }; a.out.push(c); b.in.push(c); N.c.push(c); }
   for (const todo = lanes.filter(l => !l.out.length); todo.length;) { const l = todo.pop(); if (l.dead) continue; l.dead = true; for (const c of l.in) { c.a.out.splice(c.a.out.indexOf(c), 1); c.N.c.splice(c.N.c.indexOf(c), 1); if (!c.a.out.length) todo.push(c.a); } l.in = []; }     // no way on: nobody drives in
-  for (const [x, z, a, w] of cross) for (const l of lanes) { if (l.dead) continue; const p = l.p[0], m = l.len + 12; if (abs(p[0] - x) > m || abs(p[1] - z) > m) continue; let b = 1e9, s = 0; const o = {}; for (let u = -7; u <= l.len + 7; u += .5) { at(l, u, o); const d = hypot(o.x - x, o.z - z); if (d < b) { b = d; s = u; } } at(l, s, o); if (b < w / 2 + .5 && abs(o.dx * cos(a) - o.dz * sin(a)) > .6) l.stops.push({ s: max(.01, min(l.len, s)), over: s, x, z, a, w }); }
+  for (const [x, z, a, w] of cross) for (const l of lanes) {  if (!(++tally & 63)) yield; if (l.dead) continue; const p = l.p[0], m = l.len + 12; if (abs(p[0] - x) > m || abs(p[1] - z) > m) continue; let b = 1e9, s = 0; const o = {}; for (let u = -7; u <= l.len + 7; u += .5) { at(l, u, o); const d = hypot(o.x - x, o.z - z); if (d < b) { b = d; s = u; } } at(l, s, o); if (b < w / 2 + .5 && abs(o.dx * cos(a) - o.dz * sin(a)) > .6) l.stops.push({ s: max(.01, min(l.len, s)), over: s, x, z, a, w }); }
   // lights where at least three arms of busier roads meet
   const sig = []; for (const N of nodes.values()) { const es = ends.get(N.k); if (es.length < 3 || es.filter(q => q[0].imp <= 4).length < 3 || !es.some(q => q[0].imp <= 3)) continue; const x = es[0][0].p[es[0][1] ? es[0][0].p.length - 1 : 0]; let J = sig.find(s => hypot(s.x - x[0], s.z - x[1]) < 45); if (!J) sig.push(J = { x: x[0], z: x[1], nodes: [], axis: null, t: (x[0] * .37 + x[1] * .21) % 52 }); J.nodes.push(N); N.sig = J; }
   for (const J of sig) { const l = J.nodes.flatMap(N => N.c.map(c => c.a)).sort((p, q) => p.imp - q.imp || q.W * q.n - p.W * p.n)[0]; J.axis = l ? l.h1 : 0; }

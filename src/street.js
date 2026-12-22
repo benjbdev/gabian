@@ -1,6 +1,7 @@
 // The street level of the Vieux-Port: kerbs, road paint, iron covers, street furniture, terraces, the fish market. Laid out by tools/street.py, modelled in furniture.js.
 import * as THREE from 'three';
 import { Kit } from './solid.js';
+import { slices } from './stream.js';
 import { makeMaterial } from './shading.js';
 import { loadPlan, loadStrip, planAt, kerbMaterial, PLAN, PAVE, KERB } from './ground.js';
 import { Shape, T, K, MODELS, SETS, PROP, propMaterial, printSheet, nameSheet, bush, cell } from './furniture.js';
@@ -43,25 +44,25 @@ export function makeStreet(scene, world, shadows) {
   Promise.all([fetch('./street/street.json').then(r => r.json()), fetch('./street/bag.json').then(r => r.json()), loadStrip('./street/prop_a.webp', true), loadStrip('./street/prop_n.jpg'), loadPlan()]).then(([d, b, pa, pn]) => { PROP.uPropA.value = pa; PROP.uPropN.value = pn; bag = b; data = d; }, e => console.error('street', e));
   const top = world.ground.bind(world); world.ground = (x, z) => top(x, z) - (planAt('r', x, z) < 0 ? KERB : 0);     // the carriageway lies a kerb lower than the laser's ground
   const G = api.G = (x, z) => Math.max(.6, world.ground(x, z)), solid = (x, z, r, h) => api.colliders.push({ x, z, r, top: G(x, z) + h }), perch = (x, z, h, y = G(x, z)) => api.perches.push({ x, y: y + h, z });
-  function build() {
+  function* build() {                                                   // a few milliseconds a frame, see update()
     for (let x = -420; x <= 860; x += 160) for (let z = -1060; z <= -230; z += 160) { const t = world.tile(x, z); if (t?.terrain) t.terrain.geometry.instanceCount = 2; }          // the second copy of the ground is the carriageway
-    PROP.uPrint.value = printSheet(); const names = nameSheet(data.terrace.map(t => t[5] || 'Bar')); PROP.uNames.value = names.tex; stones = kerbs(scene, data.kerb, top); marks(); irons();
+    PROP.uPrint.value = printSheet(); const names = nameSheet(data.terrace.map(t => t[5] || 'Bar')); PROP.uNames.value = names.tex; yield; stones = yield* kerbs(scene, data.kerb, top); yield; marks(); yield; irons(); yield;
     const mats = [propMaterial(true, false), propMaterial(true, true)], flat = [propMaterial(false, false), propMaterial(false, true)], D = data, row = (x, z, a = 0, c = WHITE, i = 0, s = 1, sy = s, sz = s) => [x, G(x, z), z, a, c, i, s, sy, sz], herd = (m, rows, far, cast) => { if (rows.length) herds.push(new Herd(scene, shadows, mats, typeof m === 'string' ? MODELS[m] : m, rows, far, cast)); };
-    herd('bollard', D.bollard.map(([x, z], i) => (perch(x, z, .766), row(x, z, i * 1.7))), [14, 60, 330]); herd('post', D.post.map(([x, z], i) => row(x, z, i)), [12, 45, 230]); herd('bitt', D.bitt.map(([x, z]) => row(x, z)), [14, 50, 200]);
-    herd('mast', D.mast.map(([x, z, a]) => { solid(x, z, .28, 18); perch(x, z, 18.22); return row(x, z, a + rnd()); }), [40, 160, 1500]); herd('lamp', D.lamp.map(([x, z, a]) => { solid(x, z, .12, 7.4); perch(x + Math.cos(a) * 1.32, z - Math.sin(a) * 1.32, 7.695, G(x, z)); return row(x, z, a); }), [22, 90, 500]);
-    herd('bench', D.bench.map(([x, z, a]) => { solid(x, z, .7, .85); return row(x, z, a); }), [18, 60, 260]); herd('stop', D.stop.map(([x, z, a]) => { for (const u of [-1.5, 0, 1.5]) { solid(x + Math.cos(a) * u, z - Math.sin(a) * u, .7, 2.5); perch(x + Math.cos(a) * u, z - Math.sin(a) * u, 2.51, G(x, z)); } return row(x, z, a); }), [35, 120, 500]);
-    herd('light', D.light.map(([x, z, a], i) => { solid(x, z, .12, 3.4); return row(x, z, a, WHITE, i * 2.7 % 7); }), [18, 70, 320]); herd('sign', D.sign.map(([x, z, a, i]) => row(x, z, a, WHITE, i)), [18, 60, 260]); herd('hoop', D.hoop.map(([x, z, a]) => row(x, z, a)), [14, 50, 200]);
-    herd('moor', D.moor.map(([x, z]) => { solid(x, z, .22, .54); perch(x, z, .535); return row(x, z, rnd() * 6); }), [16, 55, 260]); herd('ring', D.ring.map(([x, z, a]) => row(x, z, a)), [10, 40, 90]); herd('kiosk', D.kiosk.map(([x, z, a]) => { solid(x, z, 1.7, 3.1); perch(x, z, 3.34); return row(x, z, a); }), [30, 120, 700]);
-    const LID = ['#24382c', '#3a3d40', '#1f2a24'].map(C); herd('bin', D.bin.map(([x, z, a]) => { solid(x, z, .32, .96); api.bins.push({ x, y: G(x, z), z, h: .96, kind: 'bin' }); return row(x, z, a); }), [16, 60, 260]); herd('cont', D.cont.map(([x, z, a]) => { solid(x, z, .72, 1.2); api.bins.push({ x, y: G(x, z), z, h: 1.2, kind: 'container' }); return row(x, z, a, pick(LID)); }), [22, 80, 350]);
-    for (const v of [0, 1, 2]) herd((k, g, q) => bags(k, q, v), D.bags.filter(b => b[3] === v).map(([x, z, a]) => { api.bins.push({ x, y: G(x, z), z, h: .55, kind: 'bags' }); return row(x, z, a); }), [24, 250]);
+    yield; herd('bollard', D.bollard.map(([x, z], i) => (perch(x, z, .766), row(x, z, i * 1.7))), [14, 60, 330]); yield; herd('post', D.post.map(([x, z], i) => row(x, z, i)), [12, 45, 230]); yield; herd('bitt', D.bitt.map(([x, z]) => row(x, z)), [14, 50, 200]);
+    yield; herd('mast', D.mast.map(([x, z, a]) => { solid(x, z, .28, 18); perch(x, z, 18.22); return row(x, z, a + rnd()); }), [40, 160, 1500]); yield; herd('lamp', D.lamp.map(([x, z, a]) => { solid(x, z, .12, 7.4); perch(x + Math.cos(a) * 1.32, z - Math.sin(a) * 1.32, 7.695, G(x, z)); return row(x, z, a); }), [22, 90, 500]);
+    yield; herd('bench', D.bench.map(([x, z, a]) => { solid(x, z, .7, .85); return row(x, z, a); }), [18, 60, 260]); yield; herd('stop', D.stop.map(([x, z, a]) => { for (const u of [-1.5, 0, 1.5]) { solid(x + Math.cos(a) * u, z - Math.sin(a) * u, .7, 2.5); perch(x + Math.cos(a) * u, z - Math.sin(a) * u, 2.51, G(x, z)); } return row(x, z, a); }), [35, 120, 500]);
+    yield; herd('light', D.light.map(([x, z, a], i) => { solid(x, z, .12, 3.4); return row(x, z, a, WHITE, i * 2.7 % 7); }), [18, 70, 320]); yield; herd('sign', D.sign.map(([x, z, a, i]) => row(x, z, a, WHITE, i)), [18, 60, 260]); yield; herd('hoop', D.hoop.map(([x, z, a]) => row(x, z, a)), [14, 50, 200]);
+    yield; herd('moor', D.moor.map(([x, z]) => { solid(x, z, .22, .54); perch(x, z, .535); return row(x, z, rnd() * 6); }), [16, 55, 260]); yield; herd('ring', D.ring.map(([x, z, a]) => row(x, z, a)), [10, 40, 90]); yield; herd('kiosk', D.kiosk.map(([x, z, a]) => { solid(x, z, 1.7, 3.1); perch(x, z, 3.34); return row(x, z, a); }), [30, 120, 700]);
+    const LID = ['#24382c', '#3a3d40', '#1f2a24'].map(C); yield; herd('bin', D.bin.map(([x, z, a]) => { solid(x, z, .32, .96); api.bins.push({ x, y: G(x, z), z, h: .96, kind: 'bin' }); return row(x, z, a); }), [16, 60, 260]); yield; herd('cont', D.cont.map(([x, z, a]) => { solid(x, z, .72, 1.2); api.bins.push({ x, y: G(x, z), z, h: 1.2, kind: 'container' }); return row(x, z, a, pick(LID)); }), [22, 80, 350]);
+    for (const v of [0, 1, 2]) yield, herd((k, g, q) => bags(k, q, v), D.bags.filter(b => b[3] === v).map(([x, z, a]) => { api.bins.push({ x, y: G(x, z), z, h: .55, kind: 'bags' }); return row(x, z, a); }), [24, 250]);
     // plants: in the big pots, then whatever the terraces ask for
     const green = [[], [], []], leafy = () => { const g = .42 + rnd() * .24; return new THREE.Color(g * (.80 + rnd() * .25), g, g * (.95 + rnd() * .3)); }, plant = (i, x, y, z, s, h = s) => green[i].push([x, y, z, rnd() * 6.283, leafy(), 0, s, h, s]);
-    herd('pot', D.pot.map(([x, z, a, s]) => { solid(x, z, .5 * s, 1.5 * s); plant(rnd() < .75 ? 0 : 1, x, G(x, z) + .87 * s, z, s * (.95 + rnd() * .3), s * (.95 + rnd() * .6)); return row(x, z, a, WHITE, 0, s); }), [18, 60, 320]);
+    yield; herd('pot', D.pot.map(([x, z, a, s]) => { solid(x, z, .5 * s, 1.5 * s); plant(rnd() < .75 ? 0 : 1, x, G(x, z) + .87 * s, z, s * (.95 + rnd() * .3), s * (.95 + rnd() * .6)); return row(x, z, a, WHITE, 0, s); }), [18, 60, 320]);
     // the fish market
-    const parasols = [], TARP = ['#f2f1ec', '#35617f', '#e2e4e2', '#2c4c66'].map(C); herd('stall', D.stall.map(([x, z, a], i) => { api.stalls.push({ x, y: G(x, z), z, a, top: .86 }); for (const u of [-.9, 0, .9]) solid(x + Math.cos(a) * u, z - Math.sin(a) * u, .6, .86); parasols.push(row(x - Math.sin(a) * .78, z - Math.cos(a) * .78, a + rnd() * .1, pick(['#e8e4d8', '#2c5a7c', '#8a332c', '#e8e4d8'].map(C)), 0, .92, .95)); return row(x, z, a, TARP[i % 4]); }), [30, 90, 420]);
-    terraces(D.terrace, names, flat, { row, plant, parasols, herd });
+    const parasols = [], TARP = ['#f2f1ec', '#35617f', '#e2e4e2', '#2c4c66'].map(C); yield; herd('stall', D.stall.map(([x, z, a], i) => { api.stalls.push({ x, y: G(x, z), z, a, top: .86 }); for (const u of [-.9, 0, .9]) solid(x + Math.cos(a) * u, z - Math.sin(a) * u, .6, .86); parasols.push(row(x - Math.sin(a) * .78, z - Math.cos(a) * .78, a + rnd() * .1, pick(['#e8e4d8', '#2c5a7c', '#8a332c', '#e8e4d8'].map(C)), 0, .92, .95)); return row(x, z, a, TARP[i % 4]); }), [30, 90, 420]);
+    yield; yield* terraces(D.terrace, names, flat, { row, plant, parasols, herd });
     for (const r of parasols) api.covers.push({ x: r[0], y: r[1], z: r[2], a: r[3], w: 1.48 * r[6], d: 1.48 * r[8], k: r[7], peak: true });          // cloth a bird can stand on
-    herd('parasol', parasols, [26, 110, 900]); green.forEach((rows, i) => herd((k, g, q) => bush(k, [T.shrub, T.leaves, T.flowers][i], [20, 11, 5][q], 5 + i, [.34, .28, .30][i], [.98, .85, .62][i] * [1, 1.15, 1.45][q]), rows, [16, 60, 330]));
+    yield; herd('parasol', parasols, [26, 110, 900]); for (const [i, rows] of green.entries()) { yield; herd((k, g, q) => bush(k, [T.shrub, T.leaves, T.flowers][i], [20, 11, 5][q], 5 + i, [.34, .28, .30][i], [.98, .85, .62][i] * [1, 1.15, 1.45][q]), rows, [16, 60, 330]); }
     api.walks = data.people; api.data = data; built = true;
   }
   const bags = (k, q, v) => { const [p, n, u, x] = bag[q > 1 ? 'lo' : 'hi'], put = (X, Z, a, s, h = s, col = '#ffffff') => k.push().move(X, 0, Z).turn(a).scale(s, h, s).ink(col, T.bag).raw(p, n, u, x).pop(); put(-.18, .05, v, 1, .95); put(.26, -.04, v * 2 + 1, .9, .8); if (v !== 1) put(.02, .34, v + 3, .8, .7, '#d8e0e8'); if (v) put(.05, -.02, 4, .7, 1.15);
@@ -69,9 +70,9 @@ export function makeStreet(scene, world, shadows) {
 
   // ---------------------------------------------------------------- terraces
   const CLOTH = { cream: '#ded3ba', red: '#6e1f22', navy: '#1b2a45', green: '#21493a', black: '#24272b', white: '#f0ede4', ochre: '#c98f35', wine: '#5b1a24', blue: '#2b5f93' }, FRAME = ['#ece9e1', '#23272a', '#4a3a2c', '#ece9e1'];
-  function terraces(list, names, flat, { row, plant, parasols, herd }) {
+  function* terraces(list, names, flat, { row, plant, parasols, herd }) {
     const cells = new Map(), tab = { marble: [], wood: [], cloth: [] }, chr = { bistro: [], folding: [], armchair: [] }, sets = SETS.map(() => []), slates = [], cols = Object.fromEntries(Object.entries(CLOTH).map(([k, v]) => [k, C(v)]));
-    list.forEach(([x, z, a, w, d, name, kind, st], n) => {
+    for (const [n, [x, z, a, w, d, name, kind, st]] of list.entries()) { yield;
       const ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [x + ca * u + sa * v, z - sa * u + ca * v], y0 = G(...at(0, .4)), key = Math.floor(x / 72) + ',' + Math.floor(z / 72); let c = cells.get(key); if (!c) cells.set(key, c = [new Shape(), new Shape()]);
       const [k, g] = c, main = pick(['navy', 'red', 'green', 'black', 'cream', 'wine', 'ochre', 'blue', 'white']), shade = rnd() < .55 ? 'cream' : rnd() < .6 ? 'white' : main, frame = FRAME[n % 4], ink = main === 'cream' || main === 'white' || main === 'ochre' ? '#2a2320' : '#efe3c4', nm = names.at[n], bar = kind === 'bar' || kind === 'pub', quick = kind === 'fast_food' || kind === 'ice_cream';
       for (const s of c) { s.base = y0; s.push().move(x, y0, z).turn(a); }
@@ -108,9 +109,9 @@ export function makeStreet(scene, world, shadows) {
       for (const [u, v] of spots) { const p = at(u, v), b = a + (rnd() - .5) * .10, y = G(...p) + lift, id = api.tables.length, set = rnd() < .66 ? bar || quick ? 1 + (rnd() * 2 | 0) : rnd() * 4 | 0 : -1; api.tables.push({ x: p[0], y, z: p[1], a: b, top: .75, set }); tab[tk].push([p[0], y, p[1], b, tc, 0, 1, 1, 1]); if (set >= 0) sets[set].push([p[0], y + .75, p[1], b + (rnd() < .5 ? Math.PI : 0), WHITE, 0, 1, 1, 1]);
         for (const s of [1, -1]) { const X = p[0] + Math.cos(b) * .64 * s, Z = p[1] - Math.sin(b) * .64 * s, h = (s > 0 ? b + Math.PI : b) + (rnd() - .5) * .16; api.seats.push({ x: X, y: G(X, Z) + lift, z: Z, a: h, table: id }); chr[ck].push([X, G(X, Z) + lift, Z, h, cc, 0, 1, 1, 1]); } }
       if (d > 2.2 && rnd() < .75) { const p = at((rnd() < .5 ? -1 : 1) * (w / 2 - .45), d + .12); if (planAt('r', ...p) > .65) slates.push(row(...p, a + (rnd() - .5) * .5, WHITE, 2 * (rnd() * 4 | 0))); }
-    });
-    for (const [k, g] of cells.values()) for (const [s, m, i] of [[k, flat[0], 0], [g, flat[1], 1]]) { if (s.empty) continue; const M = new THREE.Mesh(s.geometry(true), m); M.matrixAutoUpdate = false; if (i) M.renderOrder = 5; else shadows.add(M); scene.add(M); blocks.push([M, i ? 160 : 1100]); }
-    for (const k in tab) herd(k, tab[k], [15, 55, 210]); for (const k in chr) herd(k, chr[k], [13, 42, 190]); sets.forEach((r, i) => herd((k, g, q) => SETS[i](k, g, q ? 1 : 0), r, [9, 38], false)); herd('slate', slates, [16, 55, 200]);
+    }
+    for (const [k, g] of cells.values()) for (const [s, m, i] of [[k, flat[0], 0], [g, flat[1], 1]]) { if (s.empty) continue; yield; const M = new THREE.Mesh(s.geometry(true), m); M.matrixAutoUpdate = false; if (i) M.renderOrder = 5; else shadows.add(M); scene.add(M); blocks.push([M, i ? 160 : 1100]); }
+    for (const k in tab) { yield; herd(k, tab[k], [15, 55, 210]); } for (const k in chr) { yield; herd(k, chr[k], [13, 42, 190]); } for (const [i, r] of sets.entries()) { yield; herd((k, g, q) => SETS[i](k, g, q ? 1 : 0), r, [9, 38], false); } yield; herd('slate', slates, [16, 55, 200]);
   }
   const at3 = ([x, z], y) => [x, y, z];
 
@@ -144,7 +145,7 @@ export function makeStreet(scene, world, shadows) {
   const ready = () => { for (let x = -420; x <= 860; x += 160) for (let z = -1060; z <= -230; z += 160) { const t = world.tile(x, z); if (t && t.land && !t.H) return false; } return true; };
   let turn = 0; const mid = new THREE.Vector3();
   function update(eye, dt) {
-    if (!built) { if (tried || !data || !ready()) return; tried = true; build(); }
+    if (!built) { if (!tried) { if (!data || !ready()) return; tried = slices(build(), 12); } if (!tried()) return; }
     for (let i = 0, n = 0; i < herds.length && n < 5; i++) { const h = herds[turn = (turn + 1) % herds.length]; if (h.eye === V0 || h.eye.x === 1e9 || h.moved(eye)) { h.update(eye); if (h.fresh) n++; h.fresh = true; } }
     if (!(update.n = (update.n || 0) + 1 & 15) || !update.on) { update.on = true; for (const m of stones) { const s = m.geometry.boundingSphere; m.visible = mid.copy(s.center).distanceTo(eye) - s.radius < 190; } for (const [m, d] of blocks) { const s = m.geometry.boundingSphere; m.visible = mid.copy(s.center).distanceTo(eye) - s.radius < d; } }
   }
@@ -152,9 +153,9 @@ export function makeStreet(scene, world, shadows) {
 }
 
 /** Kerb stones, modelled: [style, x, z, x, z ...] with the pavement to the left of the walk. */
-function kerbs(scene, list, top) {
+function* kerbs(scene, list, top) {
   const PRO = [[[0, -.14], [0, -.03], [.012, -.004], [.032, .007], [.18, .007], [.18, -.02]], [[0, -.14], [0, -.022], [.008, 0], [.022, .007], [.365, .007], [.365, -.02]]], cells = new Map(), mat = kerbMaterial(), out = [];
-  for (const l of list) {
+  for (const l of list) { yield;
     const st = l[0], pr = PRO[st], n = (l.length - 1) / 2, X = i => l[1 + i * 2], Z = i => l[2 + i * 2], loop = Math.hypot(X(0) - X(n - 1), Z(0) - Z(n - 1)) < .05; let run = 0; const row = [];
     for (let i = 0; i < n; i++) { const a = i ? i - 1 : loop ? n - 2 : 0, b = i < n - 1 ? i + 1 : loop ? 1 : n - 1, u = [X(i) - X(a), Z(i) - Z(a)], v = [X(b) - X(i), Z(b) - Z(i)], q = (w) => { const h = Math.hypot(...w) || 1; return [w[0] / h, w[1] / h]; }; let d = q(u), e = q(v); if (!i && !loop) d = e; if (i === n - 1 && !loop) e = d; const t = q([d[0] + e[0], d[1] + e[1]]), k = 1 / Math.max(.5, t[0] * e[0] + t[1] * e[1]); if (i) run += Math.hypot(...u); row.push({ x: X(i), z: Z(i), t, k, run, y: top(X(i), Z(i)) }); }
     for (let i = 0; i < n - 1; i++) { const A = row[i], B = row[i + 1], key = Math.floor(A.x / 96) + ',' + Math.floor(A.z / 96); let c = cells.get(key); if (!c) cells.set(key, c = { p: [], n: [], k: [], d: [], x: [] });
