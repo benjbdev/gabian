@@ -2,11 +2,11 @@
 
 **You are a seagull in Marseille. Lunch belongs to whoever takes it.**
 
-[![Gabian](docs/cover.jpg)](https://benjbdev.github.io/gabian/)
+[![Gabian](docs/cover.jpg)](https://benjamin-bellantonio.com/gabian/)
 
-### [▶ Play it in your browser](https://benjbdev.github.io/gabian/)
+### [▶ Play it in your browser](https://benjamin-bellantonio.com/gabian/)
 
-Videos: [the trailer](https://benjbdev.github.io/gabian/media/trailer.mp4) (25 s, sound on) and [just flying](https://benjbdev.github.io/gabian/media/flying.mp4) (10 s)
+Videos: [the trailer](https://benjamin-bellantonio.com/gabian/media/trailer.mp4) (25 s, sound on) and [just flying](https://benjamin-bellantonio.com/gabian/media/flying.mp4) (10 s)
 
 A *gabian* is what people in Marseille call their seagulls. This one flies over the real, laser-scanned Vieux-Port at sunset, steals pizza, repaints cars, ruins blouses and owes the Bonne Mère an apology.
 
