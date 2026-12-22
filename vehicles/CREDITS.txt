@@ -1,0 +1,22 @@
+Vehicles: sources of the models in fleet.bin
+
+All of these are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). They were published on Sketchfab and fetched through the public
+Objaverse collection on Hugging Face (https://huggingface.co/datasets/allenai/objaverse). Changes made: parts merged, reduced to three levels of detail,
+makers' emblems removed or covered, materials replaced by our own shaders, new tyres, invented number plates, drivers and riders added.
+
+SUV and police car: "2011 Dacia (Renault) Duster" by razor24, CC BY 4.0, https://sketchfab.com/3d-models/30bc2e09de66426bb67be72c95fa2476
+large SUV: "2015 Hyundai Tucson" by razor24, CC BY 4.0, https://sketchfab.com/3d-models/7674a3bd168a451daf73fc0a33d39589
+compact SUV: "2017 Mini Countryman" by razor24, CC BY 4.0, https://sketchfab.com/3d-models/8d5fd459a54d4a529c2be4c7ac444b01
+panel van: "2014 Fiat Ducato" by razor24, CC BY 4.0, https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01
+city car: "Fiat 500 Abarth" by attix84work, CC BY 4.0, https://sketchfab.com/3d-models/c14dac5368f94dc886dbdd78e0cd9644
+compact hatchback: "OPEL Astra GTC 2012" by Comrade1280, CC BY 4.0, https://sketchfab.com/3d-models/d76ad5a0495443eda24a9052565ef9a8
+estate and taxi: "Generic USA/EU Station wagon" by Anserkon, CC BY 4.0, https://sketchfab.com/3d-models/c14f271c9d414b8e8d25e7cec3bb44f5
+small hatchback: "Citroën C3" by klaxoneer, CC BY 4.0, https://sketchfab.com/3d-models/45058edec718498b8cf2b041e254ea3b
+small delivery van: "Dhl delivery van" by memoov, CC BY 4.0, https://sketchfab.com/3d-models/6f952a34d1f44905af42c803cba2805f
+classic scooter: "Vespa 50 Special" by danilo2222255, CC BY 4.0, https://sketchfab.com/3d-models/8707749514974d7b931744a4a740a200
+modern scooter: "honda-smart-dio-z4-2006-1" by PhotoCanon, CC BY 4.0, https://sketchfab.com/3d-models/ef6060608fe04cacbf6d4c817f494d6c
+delivery bicycle: "bicycle" by CvO, CC BY 4.0, https://sketchfab.com/3d-models/e559f6bccecf44a2b73e1da8ffce6b66
+riders' helmets: "Motorcycle_helmet" by zakyora the clown, CC BY 4.0, https://sketchfab.com/3d-models/6c4c23305d8148ef9717799274bdde85
+
+Made for this project (tools/vehicles.made.mjs): the town bus, drivers and riders, taxi sign, police light bar, delivery bag, traffic lights, lettering and plates.
+Number plates and firm names are invented; any likeness to real ones is chance.

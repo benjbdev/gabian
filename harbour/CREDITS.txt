@@ -1,0 +1,13 @@
+Textures (packed in tex.webp and nor.webp, 1K each), all CC0 1.0, from Poly Haven:
+  Teak Veneer        Jenelle van Heerden                 https://polyhaven.com/a/teak_veneer
+  Wood Planks Grey   Rob Tuytel                          https://polyhaven.com/a/wood_planks_grey
+  Rough Linen        colormass, Rico Cilliers            https://polyhaven.com/a/rough_linen
+  Brushed Concrete   Dario Barresi, Dimitrios Savva      https://polyhaven.com/a/brushed_concrete
+boats.bin: own models, built by tools/boats.mjs.
+port.json: places of the boats and pontoons, read by tools/port.py from BD ORTHO (IGN, Licence Ouverte 2.0) and OpenStreetMap (ODbL).
+Stone (stone.webp and stone_n.webp, 1K each), all CC0 1.0, by Rob Tuytel, from Poly Haven:
+  Sandstone Blocks 05        https://polyhaven.com/a/sandstone_blocks_05
+  Large Sandstone Blocks 01  https://polyhaven.com/a/large_sandstone_blocks_01
+  Sandstone Blocks 04        https://polyhaven.com/a/sandstone_blocks_04
+forts.bin: outlines and heights of the forts, read by tools/forts.py from LiDAR HD (IGN, Licence Ouverte 2.0).
+garde.bin: own sculpture of the Virgin, child and angels, built by tools/garde.py.

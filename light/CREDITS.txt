@@ -1,0 +1,8 @@
+Everything here is made from CC0 (public domain) material.
+
+clouds.webp     cloud cover and shading extracted from two skies:
+                "Kloppenheim 05 (Pure Sky)" by Greg Zaal and Jarod Guest, Poly Haven, CC0, https://polyhaven.com/a/kloppenheim_05_puresky
+                "Autumn Field (Pure Sky)" by Jarod Guest and Sergej Majboroda, Poly Haven, CC0, https://polyhaven.com/a/autumn_field_puresky
+leaves.webp     branches composed from the scanned leaves of "LeafSet010", ambientCG (Lennart Demes), CC0, https://ambientcg.com/a/LeafSet010
+leaves_n.webp   (pine, cypress and palm cells are drawn by script)
+bark.webp       "Bark Platanus" and "Pine Bark" by Dimitrios Savva, "Palm Bark" by Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/bark_platanus  https://polyhaven.com/a/pine_bark  https://polyhaven.com/a/palm_bark

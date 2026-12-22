@@ -1,0 +1,9 @@
+Gull cries (cries.m4a), cut, cleaned and levelled:
+  "European Herring Gull, flight call" XC707075, Sonothèque ADVL, CC0 1.0, https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3
+  "Gull 1" and "Gull 2", avphillips, public domain, https://commons.wikimedia.org/wiki/File:Gull_1.ogg and https://commons.wikimedia.org/wiki/File:Gull_2.ogg
+  "Western Gull, Golden Gate National Recreation Area", National Park Service (USA), public domain, https://commons.wikimedia.org/wiki/File:Western_Gull_Golden_Gate_National_Recreation_Area.ogg
+Voices (cries.m4a): "beurk", "mince", "non", "quoi", spoken by Poslovitch for Lingua Libre, CC0 1.0, https://commons.wikimedia.org/wiki/File:LL-Q150_(fra)-Poslovitch-beurk.wav (and -mince, -non, -quoi)
+Terrace murmur (murmur.m4a): "Cafe ambiance", Marble Toast, CC0 1.0, https://commons.wikimedia.org/wiki/File:Cafe_ambiance.ogg
+All other sounds are synthesised in the browser.
+Lettering (licence text in OFL.txt): sign.woff2 is a renamed subset of Goblin One, Riccardo De Franceschi (Sorkin Type), SIL Open Font License 1.1, https://fonts.google.com/specimen/Goblin+One
+  Familjen Grotesk, Familjen STHLM AB, SIL Open Font License 1.1, https://fonts.google.com/specimen/Familjen+Grotesk
