@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+.playwright-mcp/
+__pycache__/
+*.orig
+/*.mp4
+public/progress/
+public/progress.html
+public/film.json
+public/views.json

@@ -1,0 +1,6 @@
+Facade pictures (<number>.webp, low*.webp) and their relief (fronts.json)
+  made from street panoramas of Panoramax, Marseille, June and October 2025, and from IGN LiDAR HD, https://geoservices.ign.fr/lidarhd
+  licence Ouverte 2.0 (Etalab), https://panoramax.fr
+  Vehicles, people and awnings removed by combining several views; straightened, evened in light and cut to size.
+plaster.webp   from "White Plaster Rough 01", Poly Haven, CC0, https://polyhaven.com/a/white_plaster_rough_01
+tiles.webp, tilesn.webp   from "Clay Roof Tiles 02", Poly Haven, CC0, https://polyhaven.com/a/clay_roof_tiles_02

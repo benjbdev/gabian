@@ -1,0 +1,5 @@
+The game's music ("Gabian", 120 BPM, F minor) is original and was made for this game: composed and synthesised in Python by game_trap.py.
+bed, beat, lead, hits: synthesis only, except the short voice and gull calls in hits (sources below).
+voice.m4a (and two gang shouts in hits.m4a): wordless ad-libs from the macOS `say` voices Thomas, Reed, Eddy, Rocko and Jacques, resung with the WORLD vocoder. For personal use; check Apple's terms for the system voices before any public release.
+gull.m4a (and one scream in hits.m4a): cries from ../ui/cries.m4a, retuned; the recordings are CC0 1.0 or public domain, see ../ui/CREDITS.txt.
+WORLD vocoder: M. Morise, modified BSD licence (used as a tool, not shipped).

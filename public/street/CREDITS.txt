@@ -1,0 +1,28 @@
+Street level: sources of what is in this folder. All third-party material is CC0 (public domain dedication), from Poly Haven.
+https://polyhaven.com/license
+
+pave_a.webp, pave_n.jpg (ground; made by tools/paving.py from these scans, recoloured and relaid)
+  Patterned Cobblestone     Rob Tuytel                            CC0  https://polyhaven.com/a/patterned_cobblestone
+  Cobblestone 03            Charlotte Baglioni                    CC0  https://polyhaven.com/a/cobblestone_03
+  Granular Concrete         Dario Barresi, Michael Jenkins        CC0  https://polyhaven.com/a/granular_concrete
+  Asphalt 04                Jenelle van Heerden, Sergej Majboroda CC0  https://polyhaven.com/a/asphalt_04
+  Leafy Grass               Charlotte Baglioni                    CC0  https://polyhaven.com/a/leafy_grass
+  Park Dirt                 Christopher Melani                    CC0  https://polyhaven.com/a/park_dirt
+
+prop_a.webp, prop_n.jpg, bag.json (furniture; made by tools/props.py)
+  Concrete Floor Worn 001   Dimitrios Savva, Rico Cilliers        CC0  https://polyhaven.com/a/concrete_floor_worn_001
+  Oak Veneer 01             Jenelle van Heerden                   CC0  https://polyhaven.com/a/oak_veneer_01
+  Synthetic Wood            Dario Barresi, Charlotte Baglioni     CC0  https://polyhaven.com/a/synthetic_wood
+  Rough Linen               colormass, Rico Cilliers              CC0  https://polyhaven.com/a/rough_linen
+  Gingham Check             colormass, Rico Cilliers              CC0  https://polyhaven.com/a/gingham_check
+  Rust Coarse 01            Dimitrios Savva, Rico Cilliers        CC0  https://polyhaven.com/a/rust_coarse_01
+  Park Dirt                 Christopher Melani                    CC0  https://polyhaven.com/a/park_dirt
+  Trashbag                  Benny Weimer                          CC0  https://polyhaven.com/a/trashbag
+  Searsia Lucida            James Ray Cock, Jenelle van Heerden   CC0  https://polyhaven.com/a/searsia_lucida
+  Potted Plant 01           Rico Cilliers                         CC0  https://polyhaven.com/a/potted_plant_01
+  Periwinkle Plant          Amal Kumar                            CC0  https://polyhaven.com/a/periwinkle_plant
+
+street.json, ground.bin (layout; made by tools/street.py)
+  Roads, buildings, quays   BD TOPO, IGN                          Licence Ouverte / Etalab 2.0   https://geoservices.ign.fr/bdtopo
+  Benches, stops, crossings, restaurants   (c) OpenStreetMap contributors   ODbL 1.0   https://www.openstreetmap.org/copyright
+  Shop names are those of OpenStreetMap; posters, menus and signs are drawn by the program (invented).

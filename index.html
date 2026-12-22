@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f3f78">
+<meta name="description" content="Be a gabian, a Marseille seagull, over the real, laser-scanned Vieux-Port."><title>Gabian, a seagull in Marseille</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230f3f78'/%3E%3Cpath d='M3 13q8-6 13 4 5-10 13-4-8-1-11 7h-4q-3-8-11-7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="/ui/sign.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/ui/familjen.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/src/ui.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#a9cbe2}#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}</style>
+<script>/* counts the bytes of the city's data as they arrive, for the loading line */
+{ const W = { 'city.webp': 60, 'city.bin': 19, 'far.webp': 17, 'sea.png': 4 }, P = window.LOAD = { f: 0, err: null }, got = {}, real = window.fetch;
+  P.free = () => { window.fetch = real; };
+  window.fetch = async (...a) => { const r = await real(...a), k = String(a[0].url || a[0]).split('/').pop(), len = +r.headers.get('content-length'); if (!W[k]) return r; if (!r.ok) P.err = k; if (!r.body || !len) { got[k] = W[k]; return r; }
+    let n = 0; return new Response(r.body.pipeThrough(new TransformStream({ transform(c, t) { n += c.length; got[k] = W[k] * Math.min(1, n / len); P.f = Object.values(got).reduce((x, y) => x + y, 0) / 100; t.enqueue(c); } })), { status: r.status, headers: r.headers }); };
+  addEventListener('unhandledrejection', e => { P.err ||= String(e.reason); }); addEventListener('error', e => { if (e.message) P.err ||= e.message; }); }</script></head>
+<body><canvas id="view" tabindex="0" aria-label="The Vieux-Port of Marseille, seen by a seagull"></canvas><noscript>Gabian needs JavaScript and WebGL 2.</noscript><script type="module" src="/src/main.js"></script></body></html>

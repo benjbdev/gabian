@@ -1,0 +1,35 @@
+PEOPLE: where the bodies, clothes, hair and skins come from
+All were changed: fitted to our own bodies, simplified, prints wiped, recoloured, packed into shared pictures. Nobody shown is a real person.
+
+CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/)
+  MakeHuman base mesh, body and face targets, default rig and weights - Data Collection AB, Joel Palmius, Jonas Hauquier and the MakeHuman team - https://github.com/makehumancommunity/makehuman (assets are CC0, see its LICENSE.md; none of its program code is used)
+  MakeHuman system assets (skins, eyes, teeth, lashes and the items below) - same authors - https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+    afro01, bob01, braid01, eyebrow001, eyebrow002, eyebrow004, eyebrow005, eyebrow006, eyebrow007, eyebrow009, eyebrow010, eyebrow011, eyebrow012, eyelashes01, fedora01, female_casualsuit01, female_casualsuit02, female_elegantsuit01, long01, low-poly, male_casualsuit01, male_casualsuit03, male_casualsuit04, male_casualsuit06, materials, middleage_african_female, middleage_african_male, middleage_asian_male, middleage_caucasian_female, middleage_caucasian_male, old_caucasian_female, old_caucasian_male, ponytail01, shoes01, shoes04, shoes05, shoes06, short01, short02, short04, teeth_base, young_african_female, young_african_male, young_asian_female, young_caucasian_female, young_caucasian_female2, young_caucasian_male, young_caucasian_male2
+  aethelraed_flapper_dress - AEthelraed_Unraed - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip
+  elvs_crude_t-shirt_male - Makehuman edited by Elvaerwyn - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
+  namuhekam_male_polo_shirt - Namuhekam - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip
+  spamrakuen_sagerfrogs_glasses_01 - spamrakuen - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/glasses01/glasses01_cc0.zip
+  spamrakuen_tbm_glasses_frames_01 - spamrakuen - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/glasses01/glasses01_cc0.zip
+  toigo_camisole_dress_with_full_skirt - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip
+  toigo_halter_dress_knee_length - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip
+  toigo_long_full_skirt - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/skirts01/skirts01_cc0.zip
+  toigo_maga_hat - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/hats01/hats01_cc0.zip
+  toigo_shift_dress - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/dress01/dress01_cc0.zip
+  toigo_wool_pants - MRT - CC0 1.0 - https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip
+
+CC BY (https://creativecommons.org/licenses/by/3.0/ and https://creativecommons.org/licenses/by/4.0/); where a file only says "CC-BY", 4.0 is assumed
+  drednicolson_short-tail_camo_tee - DredNicolson - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/shirts03/shirts03_ccby.zip
+  elvs_50s_updo - Elvaerwyn - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip
+  elvs_flatshoe_bow1 - Elvaerwyn - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  elvs_flatshoe_plain1 - Elvaerwyn - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  elvs_micky_afro - Elvaerwyn - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip
+  elvs_ruffle_sleeve_peasant_blouse_1 - Elvaerwyn - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/shirts03/shirts03_ccby.zip
+  mindfront_male_swimming_trunks_01 - Mindfront (Sweden) - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip
+  mindfront_tank_top_01 - Mindfront (Sweden) - CC BY 4.0 - https://files.makehumancommunity.org/asset_packs/shirts03/shirts03_ccby.zip
+  punkduck_comfortable_sneakers - punkduck - CC BY 3.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  punkduck_kill_bill_shoes - punkduck - CC BY 3.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  punkduck_running_shoes_01 - punkduck - CC BY 3.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  punkduck_tennis_shoes - punkduck - CC BY 3.0 - https://files.makehumancommunity.org/asset_packs/shoes02/shoes02_ccby.zip
+  punkduck_v_neck_top - punkduck - CC BY 3.0 - https://files.makehumancommunity.org/asset_packs/shirts03/shirts03_ccby.zip
+
+Pack overview: https://static.makehumancommunity.org/assets/assetpacks.html
